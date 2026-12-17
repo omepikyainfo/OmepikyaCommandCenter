@@ -53,9 +53,9 @@ import java.util.concurrent.Executors;
  */
 public final class LauncherActivity extends AppCompatActivity {
 
-    private static final int BG = Color.rgb(15, 17, 21);
-    private static final int SURFACE = Color.rgb(25, 28, 34);
-    private static final int SURFACE_HIGH = Color.rgb(34, 38, 45);
+    private static final int BG = Color.rgb(11, 13, 17);
+    private static final int SURFACE = Color.rgb(23, 27, 35);
+    private static final int SURFACE_HIGH = Color.rgb(37, 42, 52);
     private static final int TEXT = Color.rgb(245, 246, 248);
     private static final int MUTED = Color.rgb(157, 164, 176);
     private static final int ACCENT = Color.rgb(178, 197, 255);
