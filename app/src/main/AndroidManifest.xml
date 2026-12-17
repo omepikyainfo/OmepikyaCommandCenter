@@ -116,6 +116,11 @@
             android:theme="@style/LauncherTheme" />
 
         <activity
+            android:name=".launcher.FocusScheduleActivity"
+            android:exported="false"
+            android:theme="@style/LauncherTheme" />
+
+        <activity
             android:name=".launcher.ScreenTimeActivity"
             android:exported="false"
             android:theme="@style/LauncherTheme" />
