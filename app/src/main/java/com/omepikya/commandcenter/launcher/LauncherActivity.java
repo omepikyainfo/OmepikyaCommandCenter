@@ -280,11 +280,11 @@ public final class LauncherActivity extends AppCompatActivity {
             if (Build.VERSION.SDK_INT >= 33) {
                 matches = pm.queryIntentActivities(
                         query,
-                        PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY)
+                        PackageManager.ResolveInfoFlags.of(0)
                 );
             } else {
                 //noinspection deprecation
-                matches = pm.queryIntentActivities(query, PackageManager.MATCH_DEFAULT_ONLY);
+                matches = pm.queryIntentActivities(query, 0);
             }
 
             List<AppEntry> loaded = new ArrayList<>();
