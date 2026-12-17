@@ -212,7 +212,7 @@ public final class ScreenTimeActivity extends AppCompatActivity {
             return usageCompare != 0 ? usageCompare : collator.compare(a.label, b.label);
         });
 
-        totalTime.setText(formatDuration(totalMillis));
+        totalTime.setText(UsageDurationFormatter.format(totalMillis));
 
         if (entries.isEmpty()) {
             addInfo("No app screen time recorded yet today.");
@@ -288,7 +288,7 @@ public final class ScreenTimeActivity extends AppCompatActivity {
         packageParams.topMargin = dp(2);
         labels.addView(packageName, packageParams);
 
-        TextView duration = text(formatDuration(entry.durationMillis), 12, ACCENT, true);
+        TextView duration = text(UsageDurationFormatter.format(entry.durationMillis), 12, ACCENT, true);
         duration.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
         row.addView(duration, new LinearLayout.LayoutParams(dp(76), -2));
 
