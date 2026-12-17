@@ -3,12 +3,14 @@ package com.omepikya.commandcenter.launcher;
 import android.app.AppOpsManager;
 import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
+import android.app.usage.UsageEvents;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Process;
 import android.provider.Settings;
@@ -51,6 +53,8 @@ public final class ScreenTimeActivity extends AppCompatActivity {
     private LinearLayout usageList;
     private TextView totalTime;
     private TextView accessStatus;
+    private TextView weeklySummary;
+    private final List<View> weeklyBars = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -122,6 +126,58 @@ public final class ScreenTimeActivity extends AppCompatActivity {
         dayNoteParams.topMargin = dp(2);
         totalCard.addView(dayNote, dayNoteParams);
 
+        LinearLayout weeklyCard = new LinearLayout(this);
+        weeklyCard.setOrientation(LinearLayout.VERTICAL);
+        weeklyCard.setPadding(dp(16), dp(16), dp(16), dp(14));
+        weeklyCard.setBackground(background(SURFACE, dp(18)));
+        LinearLayout.LayoutParams weeklyCardParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        weeklyCardParams.topMargin = dp(12);
+        page.addView(weeklyCard, weeklyCardParams);
+
+        TextView weeklyTitle = text("LAST 7 DAYS", 10, ACCENT, true);
+        weeklyTitle.setLetterSpacing(0.12f);
+        weeklyCard.addView(weeklyTitle);
+
+        weeklySummary = text("Usage history", 13, MUTED, false);
+        LinearLayout.LayoutParams weeklySummaryParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        weeklySummaryParams.topMargin = dp(5);
+        weeklyCard.addView(weeklySummary, weeklySummaryParams);
+
+        LinearLayout chartRow = new LinearLayout(this);
+        chartRow.setOrientation(LinearLayout.HORIZONTAL);
+        chartRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams chartRowParams =
+                new LinearLayout.LayoutParams(-1, dp(112));
+        chartRowParams.topMargin = dp(10);
+        weeklyCard.addView(chartRow, chartRowParams);
+
+        String[] dayLabels = {"M", "T", "W", "T", "F", "S", "S"};
+        for (String dayLabel : dayLabels) {
+            LinearLayout column = new LinearLayout(this);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+            chartRow.addView(column, new LinearLayout.LayoutParams(0, -1, 1f));
+
+            LinearLayout barTrack = new LinearLayout(this);
+            barTrack.setOrientation(LinearLayout.VERTICAL);
+            barTrack.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            column.addView(barTrack, new LinearLayout.LayoutParams(-1, dp(82)));
+
+            View bar = new View(this);
+            bar.setBackground(background(0xFF465064, dp(7)));
+            barTrack.addView(bar, new LinearLayout.LayoutParams(dp(17), dp(6)));
+            weeklyBars.add(bar);
+
+            TextView label = text(dayLabel, 10, MUTED, true);
+            label.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams labelParams =
+                    new LinearLayout.LayoutParams(-1, dp(20));
+            labelParams.topMargin = dp(5);
+            column.addView(label, labelParams);
+        }
+
         accessStatus = text("", 12, MUTED, false);
         LinearLayout.LayoutParams accessParams =
                 new LinearLayout.LayoutParams(-1, -2);
@@ -150,6 +206,7 @@ public final class ScreenTimeActivity extends AppCompatActivity {
 
         if (!hasUsageAccess()) {
             totalTime.setText("Permission needed");
+            renderWeeklyChart(new long[7]);
             accessStatus.setText(
                     "Android requires you to enable Usage Access before Omepikya can read app screen-time totals."
             );
@@ -166,6 +223,7 @@ public final class ScreenTimeActivity extends AppCompatActivity {
 
         if (manager == null) {
             totalTime.setText("Unavailable");
+            renderWeeklyChart(new long[7]);
             addInfo("Android's usage statistics service is not available on this device.");
             return;
         }
@@ -177,6 +235,7 @@ public final class ScreenTimeActivity extends AppCompatActivity {
         start.set(Calendar.MILLISECOND, 0);
 
         long now = System.currentTimeMillis();
+        renderWeeklyChart(loadWeeklyUsage(manager, now));
         List<UsageStats> stats = manager.queryUsageStats(
                 UsageStatsManager.INTERVAL_DAILY,
                 start.getTimeInMillis(),
@@ -221,6 +280,111 @@ public final class ScreenTimeActivity extends AppCompatActivity {
 
         for (UsageEntry entry : entries) {
             addUsageRow(entry);
+        }
+    }
+
+    private long[] loadWeeklyUsage(UsageStatsManager manager, long now) {
+        long[] dailyTotals = new long[7];
+        Calendar weekStart = Calendar.getInstance();
+        weekStart.setTimeInMillis(now);
+        weekStart.set(Calendar.HOUR_OF_DAY, 0);
+        weekStart.set(Calendar.MINUTE, 0);
+        weekStart.set(Calendar.SECOND, 0);
+        weekStart.set(Calendar.MILLISECOND, 0);
+        int daysSinceMonday = (weekStart.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+        weekStart.add(Calendar.DAY_OF_YEAR, -daysSinceMonday);
+        long startMillis = weekStart.getTimeInMillis();
+
+        UsageEvents events = manager.queryEvents(startMillis, now);
+        if (events == null) return dailyTotals;
+
+        UsageEvents.Event event = new UsageEvents.Event();
+        String activePackage = null;
+        long activeSince = 0L;
+
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event);
+            int type = event.getEventType();
+            boolean foreground = type == UsageEvents.Event.MOVE_TO_FOREGROUND
+                    || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    && type == UsageEvents.Event.ACTIVITY_RESUMED);
+            boolean background = type == UsageEvents.Event.MOVE_TO_BACKGROUND
+                    || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    && type == UsageEvents.Event.ACTIVITY_PAUSED);
+            long timestamp = event.getTimeStamp();
+            String packageName = event.getPackageName();
+
+            if (foreground) {
+                if (activePackage != null && timestamp > activeSince) {
+                    addUsageInterval(dailyTotals, activeSince, timestamp);
+                }
+                activePackage = packageName;
+                activeSince = timestamp;
+            } else if (background && activePackage != null
+                    && activePackage.equals(packageName)) {
+                if (timestamp > activeSince) {
+                    addUsageInterval(dailyTotals, activeSince, timestamp);
+                }
+                activePackage = null;
+                activeSince = 0L;
+            }
+        }
+
+        if (activePackage != null && now > activeSince) {
+            addUsageInterval(dailyTotals, activeSince, now);
+        }
+        return dailyTotals;
+    }
+
+    /** Splits a foreground interval across local calendar days. */
+    private void addUsageInterval(long[] totals, long startMillis, long endMillis) {
+        long cursor = startMillis;
+        while (cursor < endMillis) {
+            Calendar day = Calendar.getInstance();
+            day.setTimeInMillis(cursor);
+            day.set(Calendar.HOUR_OF_DAY, 0);
+            day.set(Calendar.MINUTE, 0);
+            day.set(Calendar.SECOND, 0);
+            day.set(Calendar.MILLISECOND, 0);
+
+            int dayIndex = (day.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+            Calendar nextDay = (Calendar) day.clone();
+            nextDay.add(Calendar.DAY_OF_YEAR, 1);
+            long segmentEnd = Math.min(endMillis, nextDay.getTimeInMillis());
+            if (segmentEnd <= cursor) break;
+            totals[dayIndex] += segmentEnd - cursor;
+            cursor = segmentEnd;
+        }
+    }
+
+    private void renderWeeklyChart(long[] totals) {
+        long max = 0L;
+        long sum = 0L;
+        for (long value : totals) {
+            max = Math.max(max, value);
+            sum += value;
+        }
+
+        weeklySummary.setText(
+                UsageDurationFormatter.format(sum) + " recorded this week"
+        );
+
+        Calendar today = Calendar.getInstance();
+        int todayIndex = (today.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+        for (int i = 0; i < weeklyBars.size(); i++) {
+            long value = totals[i];
+            int height = max <= 0L
+                    ? dp(6)
+                    : Math.max(dp(6), (int) (dp(72) * (value / (double) max)));
+            View bar = weeklyBars.get(i);
+            bar.setBackground(background(
+                    i == todayIndex ? ACCENT : 0xFF465064,
+                    dp(7)
+            ));
+            LinearLayout.LayoutParams params =
+                    (LinearLayout.LayoutParams) bar.getLayoutParams();
+            params.height = height;
+            bar.setLayoutParams(params);
         }
     }
 
