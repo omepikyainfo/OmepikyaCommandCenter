@@ -148,11 +148,11 @@ public class CommandView {
                 brandText,
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
 
-        TextView readyPill = textView("●  SYSTEM READY", 10, 0xFF16745E, Typeface.BOLD);
-        readyPill.setLetterSpacing(0.03f);
-        readyPill.setPadding(dp(10), dp(8), dp(10), dp(8));
-        readyPill.setBackground(roundBackground(0xFFE8F6F1, dp(20)));
-        brandRow.addView(readyPill, wrapWrap());
+        systemReadinessText = textView("●  CHECK SYSTEMS", 10, 0xFF9A6700, Typeface.BOLD);
+        systemReadinessText.setLetterSpacing(0.03f);
+        systemReadinessText.setPadding(dp(10), dp(8), dp(10), dp(8));
+        systemReadinessText.setBackground(roundBackground(0xFFFFF3D8, dp(20)));
+        brandRow.addView(systemReadinessText, wrapWrap());
         root.addView(brandRow, matchWrap());
 
         // Main introduction
@@ -1021,7 +1021,9 @@ public class CommandView {
     }
 
     public void setVoiceStatus(boolean ready) {
+        voiceReady = ready;
         setStatus(voiceStatus, ready ? "READY" : "UNAVAILABLE", ready);
+        updateSystemReadinessLabel();
     }
 
     /**
@@ -1032,40 +1034,63 @@ public class CommandView {
             boolean ready,
             boolean onDeviceAvailable,
             boolean usingOnDevice) {
+        voiceReady = ready;
         if (!ready) {
             setStatus(voiceStatus, "UNAVAILABLE", false);
-            return;
-        }
-        if (usingOnDevice) {
+        } else if (usingOnDevice) {
             setStatus(voiceStatus, "ON-DEVICE", true);
-        } else if (onDeviceAvailable) {
-            setStatus(voiceStatus, "OFFLINE NOT GUARANTEED", false);
         } else {
             setStatus(voiceStatus, "OFFLINE NOT GUARANTEED", false);
         }
+        updateSystemReadinessLabel();
     }
 
     public void setAutomationStatus(boolean ready) {
+        automationReady = ready;
         setStatus(automationStatus, ready ? "READY" : "UNAVAILABLE", ready);
+        updateSystemReadinessLabel();
     }
 
     public void setSystemBridgeStatus(boolean ready) {
+        bridgeReady = ready;
         setStatus(bridgeStatus, ready ? "READY" : "UNAVAILABLE", ready);
+        updateSystemReadinessLabel();
     }
 
     public void setRouterStatus(boolean ready) {
+        routerReady = ready;
         setStatus(routerStatus, ready ? "READY" : "UNAVAILABLE", ready);
+        updateSystemReadinessLabel();
     }
 
     public void setBrainStatus(boolean ready) {
+        brainReady = ready;
         setStatus(brainStatus, ready ? "ONLINE" : "OFFLINE", ready);
+        updateSystemReadinessLabel();
+    }
+
+    private void updateSystemReadinessLabel() {
+        if (systemReadinessText == null) return;
+        boolean coreReady = brainReady && routerReady && bridgeReady;
+        systemReadinessText.setText(coreReady ? "●  CORE ONLINE" : "●  CHECK SYSTEMS");
+        systemReadinessText.setTextColor(coreReady ? 0xFF16745E : 0xFF9A6700);
+        systemReadinessText.setBackground(roundBackground(
+                coreReady ? 0xFFE8F6F1 : 0xFFFFF3D8,
+                dp(20)));
+        systemReadinessText.setContentDescription(
+                coreReady
+                        ? "Core command systems are online"
+                        : "One or more core command systems need attention");
     }
 
     private void setStatus(TextView view, String text, boolean good) {
         if (view != null) {
             view.setText(text);
-            view.setTextColor(good ? 0xFF16745E : 0xFFB3261E);
-            view.setBackground(roundBackground(good ? 0xFFE8F6F1 : 0xFFFFECEC, dp(12)));
+            boolean warning = "OFFLINE NOT GUARANTEED".equals(text);
+            int foreground = good ? 0xFF16745E : (warning ? 0xFF9A6700 : 0xFFB3261E);
+            int background = good ? 0xFFE8F6F1 : (warning ? 0xFFFFF3D8 : 0xFFFFECEC);
+            view.setTextColor(foreground);
+            view.setBackground(roundBackground(background, dp(12)));
             view.setPadding(dp(8), dp(5), dp(8), dp(5));
         }
     }
