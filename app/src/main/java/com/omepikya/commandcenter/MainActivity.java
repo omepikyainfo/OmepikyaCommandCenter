@@ -56,6 +56,7 @@ import com.omepikya.commandcenter.ui.command.CommandView;
 import com.omepikya.commandcenter.voice.VoiceEngine;
 import com.omepikya.commandcenter.launcher.FocusModeController;
 import com.omepikya.commandcenter.launcher.ScreenTimeDataProvider;
+import com.omepikya.commandcenter.TinyChatService;
 
 import java.text.DateFormat;
 import java.util.List;
@@ -83,6 +84,8 @@ public class MainActivity
     private WebView commandWebView;
 
     private WebViewAssetLoader webViewAssetLoader;
+
+    private TinyChatService tinyChatService;
 
     private VoiceEngine voiceEngine;
 
@@ -139,6 +142,7 @@ public class MainActivity
         getWindow().setStatusBarColor(0xFF080A0E);
         getWindow().setNavigationBarColor(0xFF080A0E);
 
+        tinyChatService = new TinyChatService(getApplicationContext());
         setupCommandCenter();
 
         if (savedInstanceState != null) {
@@ -686,6 +690,33 @@ public class MainActivity
         }
 
         @JavascriptInterface
+        public String getTinyConfig() {
+            return tinyChatService == null
+                    ? "{}"
+                    : tinyChatService.getConfigSnapshot().toString();
+        }
+
+        @JavascriptInterface
+        public String saveTinyConfig(String endpoint, String token) {
+            return tinyChatService == null
+                    ? "{\\"ok\\":false,\\"message\\":\\"Tiny service is unavailable.\\"}"
+                    : tinyChatService.saveConfig(endpoint, token).toString();
+        }
+
+        @JavascriptInterface
+        public void sendTinyMessage(String message, String sessionId, String requestId) {
+            TinyChatService service = tinyChatService;
+            if (service == null) {
+                publishTinyResponse(requestId, "Tiny chat is unavailable.", sessionId,
+                        "Tiny service unavailable", false);
+                return;
+            }
+            service.send(message, sessionId, requestId,
+                    (id, reply, nextSession, status, connected) ->
+                            publishTinyResponse(id, reply, nextSession, status, connected));
+        }
+
+        @JavascriptInterface
         public void openScreenTime() {
             runOnUiThread(() -> onScreenTimeRequested());
         }
@@ -805,6 +836,35 @@ public class MainActivity
                 }
             });
         }
+    }
+
+    private void publishTinyResponse(
+            String requestId,
+            String reply,
+            String sessionId,
+            String status,
+            boolean connected
+    ) {
+        JSONObject event = new JSONObject();
+        try {
+            event.put("tinyReply", reply == null ? "" : reply);
+            event.put("tinyRequestId", requestId == null ? "" : requestId);
+            event.put("tinySessionId", sessionId == null ? "" : sessionId);
+            event.put("tinyStatus", status == null ? "" : status);
+            event.put("tinyConnected", connected);
+        } catch (Exception ignored) {
+            return;
+        }
+
+        WebView view = commandWebView;
+        if (view == null) return;
+        String script = "window.omepikyaUi && window.omepikyaUi.handleNativeEvent("
+                + event.toString() + ");";
+        view.post(() -> {
+            if (commandWebView != null) {
+                commandWebView.evaluateJavascript(script, null);
+            }
+        });
     }
 
     private void openNotificationPolicySettings() {
@@ -2462,6 +2522,11 @@ public class MainActivity
 
             voiceEngine =
                     null;
+        }
+
+        if (tinyChatService != null) {
+            tinyChatService.shutdown();
+            tinyChatService = null;
         }
 
         if (commandWebView != null) {
