@@ -241,6 +241,30 @@ button { -webkit-tap-highlight-color: transparent; }
 .page-title { padding: 3px 2px 0; }
 .page-title h1 { font-size: clamp(30px, 8vw, 38px); }
 .page-title p:last-child { margin-top: 8px; }
+.confirmation-card {
+  background: linear-gradient(145deg, rgba(48,42,29,.88), rgba(25,27,33,.98)) !important;
+  border: 1px solid rgba(214,176,105,.34) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.confirmation-heading { display: flex; align-items: center; gap: 12px; }
+.confirmation-heading h2 { margin: 0; color: #f3f4f8; font-size: 17px; line-height: 1.25; }
+.confirmation-heading .eyebrow { margin-bottom: 4px; color: #e0bd83; }
+.confirmation-symbol {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(224,189,131,.13);
+  color: #e0bd83;
+  font-size: 20px;
+  font-weight: 700;
+}
+.confirmation-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.confirmation-actions > * { min-width: 0; }
+
 .console-detail { display: flex; flex-direction: column; gap: 5px; padding-top: 11px; border-top: 1px solid rgba(255,255,255,.06); }
 .detail-label { color: #8590a2; font-size: 9px; font-weight: 700; letter-spacing: .13em; }
 .console-detail strong { color: #e0e5ef; font-size: 12px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; }
