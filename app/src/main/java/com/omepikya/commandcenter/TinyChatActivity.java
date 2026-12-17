@@ -158,6 +158,7 @@ public class TinyChatActivity extends AppCompatActivity {
         composer.setGravity(Gravity.BOTTOM | Gravity.CENTER_VERTICAL);
         input = new EditText(this);
         input.setHint("Message Tiny…");
+        input.setContentDescription("Write a message to Tiny");
         input.setTextSize(16);
         input.setTextColor(INK);
         input.setHintTextColor(0xFF9AA6B8);
@@ -175,8 +176,10 @@ public class TinyChatActivity extends AppCompatActivity {
         micButton.setTextColor(ACCENT);
         micButton.setBackground(round(0xFFEAF0FF, dp(15)));
         micButton.setContentDescription("Dictate a message to Tiny");
+        micButton.setMinimumWidth(dp(48));
+        micButton.setMinimumHeight(dp(48));
         micButton.setOnClickListener(v -> startDictation());
-        composer.addView(micButton, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        composer.addView(micButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         sendButton = new Button(this);
         sendButton.setText("➤");
@@ -185,8 +188,10 @@ public class TinyChatActivity extends AppCompatActivity {
         sendButton.setTextColor(0xFFFFFFFF);
         sendButton.setBackground(round(ACCENT, dp(15)));
         sendButton.setContentDescription("Send message to Tiny");
+        sendButton.setMinimumWidth(dp(48));
+        sendButton.setMinimumHeight(dp(48));
         sendButton.setOnClickListener(v -> sendMessage());
-        composer.addView(sendButton, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        composer.addView(sendButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
         input.setOnEditorActionListener((view, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
                 sendMessage();
@@ -198,6 +203,7 @@ public class TinyChatActivity extends AppCompatActivity {
 
         speakReplies = new CheckBox(this);
         speakReplies.setText("Speak replies");
+        speakReplies.setContentDescription("Enable or disable spoken replies from Tiny");
         speakReplies.setTextSize(12);
         speakReplies.setTextColor(MUTED);
         LinearLayout.LayoutParams speakParams = new LinearLayout.LayoutParams(-2, -2);
