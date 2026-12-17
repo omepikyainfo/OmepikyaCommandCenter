@@ -44,28 +44,28 @@ public class HelpActivity extends AppCompatActivity {
          */
 
         final int green =
-                Color.rgb(0, 137, 123);
+                Color.rgb(184, 199, 255);
 
         final int darkText =
-                Color.rgb(35, 40, 45);
+                Color.rgb(243, 244, 248);
 
         final int secondaryText =
-                Color.rgb(90, 95, 100);
+                Color.rgb(160, 166, 179);
 
         final int white =
-                Color.WHITE;
+                Color.rgb(23, 27, 35);
 
         final int lightGreen =
-                Color.rgb(235, 248, 245);
+                Color.rgb(25, 35, 37);
 
         final int lightBlue =
-                Color.rgb(238, 246, 255);
+                Color.rgb(27, 34, 49);
 
         final int lightYellow =
-                Color.rgb(255, 249, 235);
+                Color.rgb(42, 37, 27);
 
         final int lightRed =
-                Color.rgb(255, 241, 243);
+                Color.rgb(42, 30, 35);
 
         /*
          * ---------------------------------------------------------
@@ -79,7 +79,7 @@ public class HelpActivity extends AppCompatActivity {
         scrollView.setFillViewport(true);
 
         scrollView.setBackgroundColor(
-                Color.rgb(250, 250, 250)
+                Color.rgb(11, 13, 17)
         );
 
         LinearLayout root =
