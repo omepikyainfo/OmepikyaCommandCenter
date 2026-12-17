@@ -156,7 +156,38 @@ public final class FocusModeController {
     }
 
     private static SharedPreferences preferences(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        SharedPreferences current = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!current.contains(KEY_ACTIVE)
+                && !current.contains(KEY_PREVIOUS_FILTER)
+                && !current.contains(KEY_PENDING_MODE)) {
+            // Migrate settings written by the earlier Activity.getPreferences() screen.
+            SharedPreferences legacy = context.getSharedPreferences(
+                    "launcher.FocusModeActivity_preferences",
+                    Context.MODE_PRIVATE
+            );
+            if (legacy.contains(KEY_ACTIVE)
+                    || legacy.contains(KEY_PREVIOUS_FILTER)
+                    || legacy.contains(KEY_PENDING_MODE)) {
+                SharedPreferences.Editor editor = current.edit();
+                if (legacy.contains(KEY_ACTIVE)) {
+                    editor.putString(KEY_ACTIVE, legacy.getString(KEY_ACTIVE, ""));
+                }
+                if (legacy.contains(KEY_PREVIOUS_FILTER)) {
+                    editor.putInt(
+                            KEY_PREVIOUS_FILTER,
+                            legacy.getInt(
+                                    KEY_PREVIOUS_FILTER,
+                                    NotificationManager.INTERRUPTION_FILTER_ALL
+                            )
+                    );
+                }
+                if (legacy.contains(KEY_PENDING_MODE)) {
+                    editor.putString(KEY_PENDING_MODE, legacy.getString(KEY_PENDING_MODE, ""));
+                }
+                editor.apply();
+            }
+        }
+        return current;
     }
 
     private static Mode find(String id) {
