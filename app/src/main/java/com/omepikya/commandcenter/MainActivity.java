@@ -109,6 +109,11 @@ public class MainActivity
         );
 
         setTitle("OMEPIKYA");
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().hide();
+        }
+        getWindow().setStatusBarColor(0xFF080A0E);
+        getWindow().setNavigationBarColor(0xFF080A0E);
 
         setupCommandCenter();
 
@@ -1412,6 +1417,22 @@ public class MainActivity
     public void onHelpRequested() {
 
         openHelp();
+    }
+
+    @Override
+    public void onScreenTimeRequested() {
+        startActivity(new Intent(
+                this,
+                com.omepikya.commandcenter.launcher.ScreenTimeActivity.class
+        ));
+    }
+
+    @Override
+    public void onFocusRequested() {
+        startActivity(new Intent(
+                this,
+                com.omepikya.commandcenter.launcher.FocusSessionActivity.class
+        ));
     }
 
     private void showExecutionHistory() {
