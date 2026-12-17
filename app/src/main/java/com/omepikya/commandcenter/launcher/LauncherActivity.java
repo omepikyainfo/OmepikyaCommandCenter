@@ -245,7 +245,7 @@ public final class LauncherActivity extends AppCompatActivity {
         focusText.setOrientation(LinearLayout.VERTICAL);
         focusCard.addView(focusText, new LinearLayout.LayoutParams(0, -2, 1));
 
-        focusText.addView(text("Focus session", 14, TEXT, true));
+        focusText.addView(text("Focus modes & sessions", 14, TEXT, true));
         TextView focusSubtitle = text("Timer, screen time & weekly schedule", 11, MUTED, false);
         LinearLayout.LayoutParams focusSubtitleParams =
                 new LinearLayout.LayoutParams(-1, -2);
@@ -254,7 +254,7 @@ public final class LauncherActivity extends AppCompatActivity {
 
         focusCard.addView(text("→", 20, ACCENT, true));
         focusCard.setOnClickListener(v ->
-                startActivity(new Intent(this, FocusSessionActivity.class)));
+                startActivity(new Intent(this, FocusModeActivity.class)));
 
         LinearLayout sectionHeader = new LinearLayout(this);
         sectionHeader.setGravity(Gravity.CENTER_VERTICAL);
