@@ -88,6 +88,7 @@ public final class FocusModeActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        FocusModeController.applyPendingIfGranted(this);
         applyPendingModeIfGranted();
         refreshScreen();
     }
