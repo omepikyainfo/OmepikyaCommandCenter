@@ -1,10 +1,13 @@
 package com.omepikya.commandcenter.launcher;
 
-import android.Manifest;\nimport android.app.TimePickerDialog;
+import android.Manifest;
+import android.app.TimePickerDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.content.pm.PackageManager;\nimport android.os.Build;\nimport android.os.Bundle;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
