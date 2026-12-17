@@ -21,6 +21,9 @@
     <!-- Exact alarms when the platform requires special access -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
+    <!-- Usage summaries are available only after the user enables Usage Access in Android Settings. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+
     <!-- Declare the app as a possible home-screen provider without requiring that feature. -->
     <uses-feature
         android:name="android.software.home_screen"
@@ -92,6 +95,11 @@
         </activity>
 
         <!-- Separate Android Home role: selecting this does not replace the command assistant. -->
+        <activity
+            android:name=".launcher.ScreenTimeActivity"
+            android:exported="false"
+            android:theme="@style/LauncherTheme" />
+
         <activity
             android:name=".launcher.LauncherActivity"
             android:exported="true"
