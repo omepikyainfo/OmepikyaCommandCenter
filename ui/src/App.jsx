@@ -295,7 +295,7 @@ function HomeView({ snapshot, command, setCommand, onExecute, onPlan, onVoice, o
   );
 }
 
-function CommandView({ snapshot, command, setCommand, onExecute, onPlan, onVoice }) {
+function CommandView({ snapshot, command, setCommand, onExecute, onPlan, onVoice, onNavigate }) {
   return (
     <div className="screen-stack">
       <div className="page-title">
@@ -338,11 +338,11 @@ function CommandView({ snapshot, command, setCommand, onExecute, onPlan, onVoice
       </Card>
       <div className="action-grid">
         <QuickAction symbol="◴" title="Command history" description="Review recent activity"
-          onClick={() => callNative('openHistory')} />
+          onClick={() => onNavigate('history')} />
         <QuickAction symbol="⌘" title="Automations" description="Manage scheduled actions"
-          onClick={() => callNative('openAutomations')} />
+          onClick={() => onNavigate('automations')} />
         <QuickAction symbol="?" title="Help & commands" description="Browse command examples"
-          onClick={() => callNative('openHelp')} />
+          onClick={() => onNavigate('help')} />
         <QuickAction symbol="⚙" title="Phone settings" description="Open Android settings"
           onClick={() => callNative('openPhoneSettings')} />
       </div>
@@ -1029,13 +1029,285 @@ function ActivityView({ onNavigate }) {
       </div>
       <div className="activity-list">
         <QuickAction symbol="↻" title="Command history" description="Your recent commands and results"
-          onClick={() => callNative('openHistory')} />
+          onClick={() => onNavigate('history')} />
         <QuickAction symbol="◷" title="Automations" description="Scheduled actions and routines"
-          onClick={() => callNative('openAutomations')} />
+          onClick={() => onNavigate('automations')} />
         <QuickAction symbol="✧" title="Tiny assistant" description="Continue a conversation"
           onClick={() => onNavigate('tiny')} />
         <QuickAction symbol="?" title="Help & commands" description="Learn what Omepikya can do"
-          onClick={() => callNative('openHelp')} />
+          onClick={() => onNavigate('help')} />
+      </div>
+    </div>
+  );
+}
+
+function HistoryView({ data, onRefresh }) {
+  const [query, setQuery] = useState('');
+  const [confirmClear, setConfirmClear] = useState(false);
+  const items = Array.isArray(data?.items) ? data.items : [];
+  const filtered = items.filter(item => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return true;
+    return [item.command, item.message, item.status].some(value =>
+      String(value || '').toLowerCase().includes(needle));
+  });
+
+  return (
+    <div className="screen-stack">
+      <div className="page-title">
+        <p className="eyebrow">COMMAND CENTER / HISTORY</p>
+        <h1>Your command trail.</h1>
+        <p>Review what Omepikya ran and how each task finished.</p>
+      </div>
+
+      <div className="history-metrics">
+        <Card padding={3}>
+          <span className="metric-label">RECORDED</span>
+          <strong>{data?.total ?? 0}</strong>
+        </Card>
+        <Card padding={3}>
+          <span className="metric-label">SUCCESSFUL</span>
+          <strong>{data?.successful ?? 0}</strong>
+        </Card>
+        <Card padding={3}>
+          <span className="metric-label">FAILED</span>
+          <strong>{data?.failed ?? 0}</strong>
+        </Card>
+      </div>
+
+      <div className="history-toolbar">
+        <input
+          className="history-search"
+          type="search"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+          placeholder="Search commands or results…"
+          aria-label="Search command history"
+        />
+        <Button label="Refresh" variant="ghost" size="sm" onClick={onRefresh} />
+      </div>
+
+      {filtered.length ? (
+        <div className="history-list">
+          {filtered.map((item, index) => (
+            <Card className="history-item" padding={3} key={item.id || `${item.timestamp}-${index}`}>
+              <div className="history-item-top">
+                <Badge
+                  label={item.success ? 'Success' : (item.status || 'Failed')}
+                  variant={item.success ? 'success' : 'error'}
+                />
+                <span className="history-time">{item.timeLabel || ''}</span>
+              </div>
+              <strong className="history-command">{item.command || 'Unnamed command'}</strong>
+              {item.message ? <p className="history-message">{item.message}</p> : null}
+              <div className="history-meta">
+                <span>{item.attemptCount || 0} attempts</span>
+                {item.id ? <span>{item.id.slice(0, 8)}</span> : null}
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <Card padding={4}>
+          <p className="body-copy">{query ? 'No commands match this search.' : (data?.message || 'Your command history is empty.')}</p>
+        </Card>
+      )}
+
+      <div className="history-footer">
+        {confirmClear ? (
+          <div className="clear-confirm">
+            <p>Clear all saved command history from this device?</p>
+            <Button label="Keep history" variant="secondary" size="sm" onClick={() => setConfirmClear(false)} />
+            <Button label="Clear history" variant="destructive" size="sm"
+              onClick={() => {
+                setConfirmClear(false);
+                callNative('clearCommandHistory');
+                onRefresh();
+              }} />
+          </div>
+        ) : (
+          <Button label="Clear saved history" variant="ghost" size="sm"
+            isDisabled={!items.length}
+            onClick={() => setConfirmClear(true)} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function localDateTimeValue(offsetMinutes = 30) {
+  const date = new Date(Date.now() + offsetMinutes * 60000);
+  date.setSeconds(0, 0);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 16);
+}
+
+function AutomationsView({ data, onRefresh }) {
+  const [name, setName] = useState('');
+  const [command, setCommand] = useState('');
+  const [triggerAt, setTriggerAt] = useState(() => localDateTimeValue(30));
+  const [message, setMessage] = useState('');
+  const [cancelId, setCancelId] = useState('');
+  const items = Array.isArray(data?.items) ? data.items : [];
+
+  const schedule = event => {
+    event.preventDefault();
+    const triggerTime = new Date(triggerAt).getTime();
+    if (!command.trim()) {
+      setMessage('Add the command you want Omepikya to run.');
+      return;
+    }
+    if (!Number.isFinite(triggerTime) || triggerTime <= Date.now()) {
+      setMessage('Choose a future date and time.');
+      return;
+    }
+    if (callNative('createAutomation', name.trim(), command.trim(), triggerTime)) {
+      setMessage('Scheduling your automation…');
+      setName('');
+      setCommand('');
+      setTriggerAt(localDateTimeValue(30));
+    } else {
+      setMessage('Android bridge unavailable. Reopen Omepikya and try again.');
+    }
+  };
+
+  return (
+    <div className="screen-stack">
+      <div className="page-title">
+        <p className="eyebrow">COMMAND CENTER / AUTOMATIONS</p>
+        <h1>Let routine run itself.</h1>
+        <p>Schedule a command for a future time. You can review or cancel it before it runs.</p>
+      </div>
+
+      <Card className="automation-create-card" padding={4}>
+        <p className="eyebrow">NEW AUTOMATION</p>
+        <form className="automation-form" onSubmit={schedule}>
+          <label htmlFor="automation-name">NAME (OPTIONAL)</label>
+          <input id="automation-name" className="automation-input" value={name}
+            onChange={event => setName(event.target.value)} placeholder="e.g. Morning routine" maxLength={80} />
+          <label htmlFor="automation-command">COMMAND</label>
+          <textarea id="automation-command" className="automation-input automation-command-input"
+            value={command} onChange={event => setCommand(event.target.value)}
+            placeholder="What should Omepikya do?" maxLength={2000} rows={3} required />
+          <label htmlFor="automation-time">RUN AT (YOUR DEVICE'S LOCAL TIME)</label>
+          <input id="automation-time" className="automation-input" type="datetime-local"
+            min={localDateTimeValue(1)} value={triggerAt}
+            onChange={event => setTriggerAt(event.target.value)} required />
+          {message ? <p className="automation-feedback" role="status">{message}</p> : null}
+          <Button label="Schedule command" variant="primary" size="lg" width="100%" submit />
+        </form>
+        <p className="focus-note">
+          Scheduled commands go through Omepikya's existing command and safety checks when they run.
+          Android may deliver alarms later when exact-alarm access is unavailable.
+        </p>
+      </Card>
+
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">SCHEDULED TASKS</p>
+            <h2>Your automations</h2>
+          </div>
+          <Badge label={`${data?.active ?? 0} active`} variant={Number(data?.active) ? 'info' : 'neutral'} />
+        </div>
+        <div className="automation-toolbar">
+          <p className="body-copy">{data?.message || 'Loading scheduled tasks…'}</p>
+          <Button label="Refresh" size="sm" variant="ghost" onClick={onRefresh} />
+        </div>
+        {items.length ? (
+          <div className="automation-list">
+            {items.map(item => (
+              <Card className="automation-item" padding={3} key={item.id}>
+                <div className="automation-item-top">
+                  <Badge label={item.status || 'Pending'}
+                    variant={item.status === 'SUCCESS' ? 'success' : item.status === 'FAILED' ? 'error' : item.enabled ? 'info' : 'neutral'} />
+                  <span className="history-time">{item.triggerLabel}</span>
+                </div>
+                <strong className="automation-name">{item.name || 'Omepikya automation'}</strong>
+                <p className="automation-command">{item.command}</p>
+                {item.lastError ? <p className="automation-error">{item.lastError}</p> : null}
+                {item.canCancel ? (
+                  cancelId === item.id ? (
+                    <div className="automation-cancel-confirm">
+                      <span>Cancel this scheduled command?</span>
+                      <Button label="Keep" size="sm" variant="ghost" onClick={() => setCancelId('')} />
+                      <Button label="Cancel task" size="sm" variant="destructive"
+                        onClick={() => {
+                          setCancelId('');
+                          callNative('cancelAutomation', item.id);
+                          setMessage('Cancelling automation…');
+                        }} />
+                    </div>
+                  ) : (
+                    <Button label="Cancel automation" size="sm" variant="secondary"
+                      onClick={() => setCancelId(item.id)} />
+                  )
+                ) : null}
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card padding={4}>
+            <p className="body-copy">No scheduled automations yet. Create one above to get started.</p>
+          </Card>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const helpTopics = [
+  {
+    title: 'Control your phone',
+    description: 'Use plain language to ask Omepikya to open apps or change supported system settings.',
+    examples: ['Open YouTube', 'Open Android Settings', 'Turn on Wi-Fi', 'Set volume to 30 percent'],
+  },
+  {
+    title: 'Plan before acting',
+    description: 'Use Plan to review a task before running it. Sensitive actions can still require an explicit confirmation.',
+    examples: ['Plan a message to Alex', 'Plan my commute home'],
+  },
+  {
+    title: 'Digital wellbeing',
+    description: 'Screen Time reads Android usage data after you enable Usage Access. Focus profiles use Android Do Not Disturb access.',
+    examples: ['Open Screen Time', 'Set Work focus mode', 'Start a 25 minute focus session'],
+  },
+  {
+    title: 'Automations',
+    description: 'Schedule a command for a future time. Android may defer alarms when exact-alarm access is unavailable.',
+    examples: ['Schedule a reminder for tomorrow morning', 'Open Settings at 8 PM'],
+  },
+];
+
+function HelpView({ onNavigate, setCommand }) {
+  return (
+    <div className="screen-stack">
+      <div className="page-title">
+        <p className="eyebrow">OMEPIKYA / GUIDE</p>
+        <h1>How can we help?</h1>
+        <p>Explore what Omepikya can do and how its Android permissions work.</p>
+      </div>
+      {helpTopics.map((topic, index) => (
+        <Card className="help-topic" padding={4} key={topic.title}>
+          <p className="eyebrow">0{index + 1} / GUIDE</p>
+          <h2>{topic.title}</h2>
+          <p className="body-copy">{topic.description}</p>
+          <div className="help-examples">
+            {topic.examples.map(example => (
+              <button key={example} type="button" className="help-example"
+                onClick={() => {
+                  setCommand(example);
+                  onNavigate('command');
+                }}>
+                <span>{example}</span><span aria-hidden="true">↗</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      ))}
+      <div className="focus-note">
+        Usage Access and Do Not Disturb access are granted by you in Android Settings. Omepikya does not silently enable them.
       </div>
     </div>
   );
