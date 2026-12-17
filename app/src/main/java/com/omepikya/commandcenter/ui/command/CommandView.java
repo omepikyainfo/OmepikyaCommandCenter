@@ -81,6 +81,7 @@ public class CommandView {
     private boolean bridgeReady;
 
     private LinearLayout root;
+    private LinearLayout messageList;
     private LinearLayout statusContainer;
     private LinearLayout consoleContainer;
     private ScrollView scrollView;
@@ -403,6 +404,15 @@ public class CommandView {
                     else if (which == 3) listener.onHelpRequested();
                     else if (which == 4) listener.onTinyChatRequested();
                 }).show();
+    }
+
+    private Button actionButton(String label, int background, int foreground) {
+        Button button = new Button(context);
+        button.setText(label);
+        styleButton(button, background, foreground, dp(14));
+        button.setMinHeight(dp(46));
+        button.setContentDescription(label);
+        return button;
     }
 
     private void buildProactiveSuggestionCard() {
