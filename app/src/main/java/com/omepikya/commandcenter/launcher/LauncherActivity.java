@@ -95,6 +95,9 @@ public final class LauncherActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        // Rebuild persisted alarms when the user returns to the app after a force-stop.
+        FocusSessionManager.restoreAfterBoot(this);
+        FocusScheduleManager.restore(this);
         refreshHomeStatus();
     }
 
