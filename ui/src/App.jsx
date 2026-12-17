@@ -1122,7 +1122,7 @@ function HistoryView({ data, onRefresh }) {
               onClick={() => {
                 setConfirmClear(false);
                 callNative('clearCommandHistory');
-                onRefresh();
+                window.setTimeout(onRefresh, 350);
               }} />
           </div>
         ) : (
@@ -1195,7 +1195,7 @@ function AutomationsView({ data, onRefresh }) {
             min={localDateTimeValue(1)} value={triggerAt}
             onChange={event => setTriggerAt(event.target.value)} required />
           {message ? <p className="automation-feedback" role="status">{message}</p> : null}
-          <Button label="Schedule command" variant="primary" size="lg" width="100%" submit />
+          <Button label="Schedule command" variant="primary" size="lg" width="100%" type="submit" />
         </form>
         <p className="focus-note">
           Scheduled commands go through Omepikya's existing command and safety checks when they run.
