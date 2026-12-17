@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -502,6 +503,10 @@ public class MainActivity
     protected void onResume() {
 
         super.onResume();
+
+        if (commandWebView != null) {
+            commandWebView.onResume();
+        }
 
         /*
          * Restore scheduled alarms.
@@ -2308,6 +2313,14 @@ public class MainActivity
     }
 
     @Override
+    protected void onPause() {
+        if (commandWebView != null) {
+            commandWebView.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
 
         /*
@@ -2342,10 +2355,14 @@ public class MainActivity
         if (commandWebView != null) {
             commandWebView.removeJavascriptInterface("OmepikyaAndroid");
             commandWebView.stopLoading();
+            if (commandWebView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) commandWebView.getParent()).removeView(commandWebView);
+            }
             commandWebView.setWebViewClient(null);
             commandWebView.destroy();
             commandWebView = null;
         }
+        webViewAssetLoader = null;
 
         super.onDestroy();
     }
