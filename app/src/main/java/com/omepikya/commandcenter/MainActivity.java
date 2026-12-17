@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.provider.Settings;
+import android.speech.RecognizerIntent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -59,6 +60,7 @@ import com.omepikya.commandcenter.launcher.ScreenTimeDataProvider;
 import com.omepikya.commandcenter.TinyChatService;
 
 import java.text.DateFormat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -76,6 +78,8 @@ public class MainActivity
 
     private static final int CONTACTS_REQUEST_CODE =
             2002;
+
+    private static final int TINY_SPEECH_REQUEST_CODE = 3101;
 
     private CommandBrain commandBrain;
 
@@ -717,6 +721,27 @@ public class MainActivity
         }
 
         @JavascriptInterface
+        public void startTinyDictation() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                intent.putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                );
+                intent.putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE,
+                        Locale.getDefault().toLanguageTag()
+                );
+                intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to Tiny");
+                try {
+                    startActivityForResult(intent, TINY_SPEECH_REQUEST_CODE);
+                } catch (Exception e) {
+                    publishTinyDictationError("Speech recognition is unavailable on this device.");
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void openScreenTime() {
             runOnUiThread(() -> onScreenTimeRequested());
         }
@@ -836,6 +861,57 @@ public class MainActivity
                 }
             });
         }
+    }
+
+    @Override
+    protected void onActivityResult(
+            int requestCode,
+            int resultCode,
+            Intent data
+    ) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != TINY_SPEECH_REQUEST_CODE || resultCode != RESULT_OK || data == null) {
+            return;
+        }
+
+        ArrayList<String> results = data.getStringArrayListExtra(
+                RecognizerIntent.EXTRA_RESULTS
+        );
+        if (results != null && !results.isEmpty()) {
+            publishTinyDictation(results.get(0));
+        }
+    }
+
+    private void publishTinyDictation(String transcript) {
+        JSONObject event = new JSONObject();
+        try {
+            event.put("tinyDictation", transcript == null ? "" : transcript);
+        } catch (Exception ignored) {
+            return;
+        }
+        publishTinyEvent(event);
+    }
+
+    private void publishTinyDictationError(String message) {
+        JSONObject event = new JSONObject();
+        try {
+            event.put("tinyDictationError", message);
+        } catch (Exception ignored) {
+            return;
+        }
+        publishTinyEvent(event);
+    }
+
+    private void publishTinyEvent(JSONObject event) {
+        WebView view = commandWebView;
+        if (view == null) return;
+        String script = "window.omepikyaUi && window.omepikyaUi.handleNativeEvent("
+                + event.toString() + ");";
+        view.post(() -> {
+            if (commandWebView != null) {
+                commandWebView.evaluateJavascript(script, null);
+            }
+        });
     }
 
     private void publishTinyResponse(
