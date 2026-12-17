@@ -571,7 +571,12 @@ const navItems = [
 ];
 
 export default function App() {
-  const [view, setView] = useState('home');
+  const [view, setView] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('screen');
+    return ['home', 'command', 'screenTime', 'focus', 'activity'].includes(requested)
+      ? requested
+      : 'home';
+  });
   const [command, setCommand] = useState('');
   const [snapshot, setSnapshot] = useState(emptySnapshot);
   const [screenTime, setScreenTime] = useState({ hasAccess: false, totalLabel: 'Loading…', week: [], apps: [] });
