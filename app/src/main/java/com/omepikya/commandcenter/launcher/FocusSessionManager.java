@@ -272,7 +272,14 @@ public final class FocusSessionManager {
             manager.createNotificationChannel(channel);
         }
 
-        Intent open = new Intent(context, FocusSessionActivity.class);
+        Intent open = new Intent(
+                context,
+                com.omepikya.commandcenter.MainActivity.class
+        );
+        open.putExtra(
+                com.omepikya.commandcenter.MainActivity.EXTRA_INITIAL_VIEW,
+                "focusTimer"
+        );
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
