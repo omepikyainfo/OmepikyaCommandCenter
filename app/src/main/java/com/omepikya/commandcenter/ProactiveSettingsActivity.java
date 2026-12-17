@@ -211,6 +211,8 @@ public class ProactiveSettingsActivity
                 16
         );
         toggle.setTextColor(0xFF172642);
+        toggle.setMinHeight(dp(48));
+        toggle.setContentDescription(title + ". " + description);
 
         toggle.setChecked(
                 checked
