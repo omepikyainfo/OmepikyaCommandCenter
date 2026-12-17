@@ -23,6 +23,14 @@ import java.util.Locale;
 
 public class CommandView {
 
+    private static final int CANVAS = 0xFFF4F6FB;
+    private static final int SURFACE = 0xFFFFFFFF;
+    private static final int INK = 0xFF172642;
+    private static final int MUTED = 0xFF71809A;
+    private static final int ACCENT = 0xFF5268E8;
+    private static final int ACCENT_SOFT = 0xFFEAF0FF;
+    private static final int BORDER = 0xFFE2E8F2;
+
     public interface Listener {
 
         void onExecuteCommand(String command);
@@ -631,7 +639,7 @@ public class CommandView {
         row.setPadding(dp(13), dp(12), dp(13), dp(12));
         row.setBackground(cardBackground(SURFACE, BORDER, dp(13)));
 
-        TextView name = textView(label, 13, INK, Typeface.MEDIUM);
+        TextView name = textView(label, 13, INK, Typeface.BOLD);
         TextView value = textView(status, 10, 0xFF16745E, Typeface.BOLD);
         value.setLetterSpacing(0.07f);
         value.setGravity(Gravity.END);
