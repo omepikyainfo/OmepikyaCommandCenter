@@ -1431,7 +1431,7 @@ public class MainActivity
     public void onFocusRequested() {
         startActivity(new Intent(
                 this,
-                com.omepikya.commandcenter.launcher.FocusSessionActivity.class
+                com.omepikya.commandcenter.launcher.FocusModeActivity.class
         ));
     }
 
