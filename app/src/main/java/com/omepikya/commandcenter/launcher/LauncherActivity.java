@@ -48,8 +48,8 @@ import java.util.concurrent.Executors;
  *
  * This first launcher release deliberately focuses on dependable basics:
  * show installed launchable apps, search them, open them, and expose Android's
- * supported Home-role flow. Digital-wellbeing controls will be added as a
- * separate feature so the launcher does not pretend to block apps yet.
+ * supported Home-role flow. Digital-wellbeing tools are exposed as separate, opt-in screens; the launcher
+ * does not pretend to block apps.
  */
 public final class LauncherActivity extends AppCompatActivity {
 
@@ -243,7 +243,7 @@ public final class LauncherActivity extends AppCompatActivity {
         focusCard.addView(focusText, new LinearLayout.LayoutParams(0, -2, 1));
 
         focusText.addView(text("Focus session", 14, TEXT, true));
-        TextView focusSubtitle = text("Start a 25, 45 or 60 minute block", 11, MUTED, false);
+        TextView focusSubtitle = text("Timer, screen time & weekly schedule", 11, MUTED, false);
         LinearLayout.LayoutParams focusSubtitleParams =
                 new LinearLayout.LayoutParams(-1, -2);
         focusSubtitleParams.topMargin = dp(3);
