@@ -585,7 +585,14 @@ function TinyChatView({ nativeEvent }) {
   }, [readConfig]);
 
   useEffect(() => {
-    if (!nativeEvent || nativeEvent.tinyReply === undefined) return;
+    if (!nativeEvent) return;
+    if (nativeEvent.tinyDictation !== undefined) {
+      setDraft(nativeEvent.tinyDictation || '');
+    }
+    if (nativeEvent.tinyDictationError) {
+      setStatus(nativeEvent.tinyDictationError);
+    }
+    if (nativeEvent.tinyReply === undefined) return;
     const id = String(nativeEvent.tinyRequestId || '');
     if (pendingId.current && id !== pendingId.current) return;
     const replyId = `tiny-reply-${id}`;
@@ -710,6 +717,8 @@ function TinyChatView({ nativeEvent }) {
           onEnter={send}
           width="100%"
         />
+        <Button label="Mic" variant="secondary" size="lg" isDisabled={busy}
+          onClick={() => callNative('startTinyDictation')} />
         <Button label={busy ? 'Sending' : 'Send'} variant="primary" size="lg"
           isDisabled={!draft.trim() || busy} isLoading={busy} onClick={send} />
       </div>
@@ -811,7 +820,9 @@ export default function App() {
         try {
           const parsed = typeof next === 'string' ? JSON.parse(next) : next;
           setSnapshot(current => ({ ...current, ...parsed }));
-          if (parsed && parsed.tinyReply !== undefined) {
+          if (parsed && (parsed.tinyReply !== undefined
+              || parsed.tinyDictation !== undefined
+              || parsed.tinyDictationError !== undefined)) {
             setNativeEvent(parsed);
           }
         } catch {
