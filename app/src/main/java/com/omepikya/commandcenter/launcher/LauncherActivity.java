@@ -422,14 +422,7 @@ public final class LauncherActivity extends AppCompatActivity {
         JSONObject result = new JSONObject();
         JSONArray apps = new JSONArray();
         try {
-            boolean defaultHome = false;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                RoleManager roleManager = getSystemService(RoleManager.class);
-                defaultHome = roleManager != null
-                        && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)
-                        && roleManager.isRoleHeld(RoleManager.ROLE_HOME);
-            }
-            result.put("defaultHome", defaultHome);
+            result.put("defaultHome", isDefaultHome());
             result.put("homeStatus", defaultHome ? "Default home screen" : "Not the default home screen");
             synchronized (installedApps) {
                 for (AppEntry entry : installedApps) {
@@ -664,15 +657,36 @@ public final class LauncherActivity extends AppCompatActivity {
         }
     }
 
-    private void refreshHomeStatus() {
-        boolean defaultHome = false;
+    private boolean isDefaultHome() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             RoleManager roleManager = getSystemService(RoleManager.class);
-            defaultHome = roleManager != null
+            return roleManager != null
                     && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)
                     && roleManager.isRoleHeld(RoleManager.ROLE_HOME);
         }
-        final boolean isDefault = defaultHome;
+
+        Intent homeIntent = new Intent(Intent.ACTION_MAIN);
+        homeIntent.addCategory(Intent.CATEGORY_HOME);
+        ResolveInfo resolvedHome;
+        if (Build.VERSION.SDK_INT >= 33) {
+            resolvedHome = getPackageManager().resolveActivity(
+                    homeIntent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY)
+            );
+        } else {
+            //noinspection deprecation
+            resolvedHome = getPackageManager().resolveActivity(
+                    homeIntent,
+                    PackageManager.MATCH_DEFAULT_ONLY
+            );
+        }
+        return resolvedHome != null
+                && resolvedHome.activityInfo != null
+                && getPackageName().equals(resolvedHome.activityInfo.packageName);
+    }
+
+    private void refreshHomeStatus() {
+        final boolean isDefault = isDefaultHome();
 
         if (homeStatus != null) {
             homeStatus.setText(isDefault ? "✓  DEFAULT HOME SCREEN" : "YOUR HOME SCREEN");
