@@ -18,6 +18,7 @@ const emptySnapshot = {
   lastResult: '',
   lastResultSuccess: null,
   awaitingConfirmation: false,
+  focus: { hasAccess: false, activeMode: '', activeTitle: '', currentFilterLabel: 'Unknown', modes: { items: [] } },
 };
 
 const native = () => window.OmepikyaAndroid;
@@ -215,20 +216,20 @@ function HomeView({ snapshot, command, setCommand, onExecute, onPlan, onVoice, o
             <p className="eyebrow">YOUR PHONE</p>
             <h2>Everyday controls</h2>
           </div>
-          <span className="section-count">02</span>
+          <span className="section-count">04</span>
         </div>
         <div className="quick-grid">
           <QuickAction
             symbol="◷"
             title="Screen time"
             description="Usage today and this week"
-            onClick={() => callNative('openScreenTime')}
+            onClick={() => onNavigate('screenTime')}
           />
           <QuickAction
             symbol="◐"
             title="Focus modes"
             description="Quiet time, sleep and work"
-            onClick={() => callNative('openFocusModes')}
+            onClick={() => onNavigate('focus')}
           />
           <QuickAction
             symbol="◉"
@@ -344,30 +345,196 @@ function CommandView({ snapshot, command, setCommand, onExecute, onPlan, onVoice
   );
 }
 
-function FocusView() {
+function ScreenTimeView({ data, onRefresh }) {
+  const hasAccess = data?.hasAccess === true;
+  const week = Array.isArray(data?.week) ? data.week : [];
+  const apps = Array.isArray(data?.apps) ? data.apps : [];
+  const maxDay = Math.max(1, ...week.map(day => Number(day.durationMillis) || 0));
+
   return (
     <div className="screen-stack">
       <div className="page-title">
-        <p className="eyebrow">DIGITAL WELLBEING</p>
+        <p className="eyebrow">DIGITAL WELLBEING / USAGE</p>
+        <h1>Your time, in view.</h1>
+        <p>A clear picture of how your attention is distributed across the week.</p>
+      </div>
+
+      {!hasAccess ? (
+        <Card className="permission-card" padding={4}>
+          <div className="permission-symbol">◷</div>
+          <p className="eyebrow">ANDROID PERMISSION</p>
+          <h2>Usage Access is needed</h2>
+          <p className="body-copy">
+            Android keeps app-usage data private until you explicitly enable Usage Access.
+            Omepikya only reads the usage totals needed for this dashboard.
+          </p>
+          <Button label="Open Usage Access settings" variant="primary" width="100%"
+            onClick={() => callNative('openUsageAccessSettings')} />
+          <Button label="Check permission again" variant="ghost" width="100%" onClick={onRefresh} />
+        </Card>
+      ) : (
+        <>
+          <Card className="usage-total-card" padding={4}>
+            <div className="console-top">
+              <p className="eyebrow">TODAY'S SCREEN TIME</p>
+              <Badge label="Today" variant="blue" />
+            </div>
+            <div className="usage-total">{data.totalLabel || 'No data yet'}</div>
+            <p className="usage-caption">From midnight until now</p>
+          </Card>
+
+          <Card className="usage-week-card" padding={4}>
+            <div className="section-heading compact">
+              <div>
+                <p className="eyebrow">LAST 7 DAYS</p>
+                <h2>{data.weekTotalLabel || 'Usage history'}</h2>
+              </div>
+              <span className="section-count">WEEK</span>
+            </div>
+            <div className="usage-chart" role="img" aria-label="Screen time by day for the last seven days">
+              {week.map(day => {
+                const duration = Math.max(0, Number(day.durationMillis) || 0);
+                const height = duration === 0 ? 5 : Math.max(8, Math.round((duration / maxDay) * 100));
+                return (
+                  <div className="usage-day" key={day.label}>
+                    <div className="usage-bar-track">
+                      <div className="usage-bar" data-today={day.isToday ? 'true' : 'false'}
+                        style={{ height: `${height}%` }} />
+                    </div>
+                    <span className="usage-day-label" data-today={day.isToday ? 'true' : 'false'}>
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          <section className="section-block">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">APP BREAKDOWN</p>
+                <h2>Where your time went</h2>
+              </div>
+              <span className="section-count">{apps.length.toString().padStart(2, '0')}</span>
+            </div>
+            {apps.length ? (
+              <div className="usage-app-list">
+                {apps.map((app, index) => (
+                  <div className="usage-app-row" key={app.packageName || app.name}>
+                    <span className="usage-app-rank">{String(index + 1).padStart(2, '0')}</span>
+                    <div className="usage-app-copy">
+                      <strong>{app.name}</strong>
+                      <small>{app.packageName}</small>
+                    </div>
+                    <span className="usage-app-duration">{app.durationLabel}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <Card padding={4}>
+                <p className="body-copy">No app screen time has been recorded today yet.</p>
+              </Card>
+            )}
+          </section>
+          <p className="focus-note">{data.message || 'Usage data is provided by Android.'}</p>
+          <Button label="Refresh usage" variant="ghost" width="100%" onClick={onRefresh} />
+        </>
+      )}
+    </div>
+  );
+}
+
+const focusModes = [
+  { id: 'dnd', title: 'Do Not Disturb', description: 'Silence calls, alerts and other interruptions.', symbol: '◐' },
+  { id: 'sleep', title: 'Sleep', description: 'Allow alarms while silencing other interruptions.', symbol: '☾' },
+  { id: 'reduce', title: 'Reduce Interruptions', description: 'Allow only priority interruptions configured in Android.', symbol: '◇' },
+  { id: 'work', title: 'Work', description: 'Keep priority interruptions while you focus on work.', symbol: '▣' },
+  { id: 'personal', title: 'Personal time', description: 'Keep only priority interruptions during your personal reset.', symbol: '♡' },
+];
+
+function FocusView({ focus }) {
+  const hasAccess = focus?.hasAccess === true;
+  const activeMode = focus?.activeMode || '';
+  const activeTitle = focus?.activeTitle || '';
+  const externallyChanged = focus?.modeChangedOutsideOmepikya === true;
+
+  return (
+    <div className="screen-stack">
+      <div className="page-title">
+        <p className="eyebrow">DIGITAL WELLBEING / FOCUS</p>
         <h1>Make room to focus.</h1>
-        <p>Reduce interruptions and give your attention a little structure.</p>
+        <p>Set the level of interruption that fits the moment.</p>
       </div>
-      <Card className="focus-feature" padding={4}>
-        <div className="focus-orb">◐</div>
-        <p className="eyebrow">PHONE-LEVEL CONTROLS</p>
-        <h2>Choose a focus mode</h2>
-        <p className="body-copy">Do Not Disturb, Sleep, Reduce Interruptions, Personal Time and Work. Android asks you to grant notification-policy access before Omepikya can change these settings.</p>
-        <Button label="Open focus modes" variant="primary" width="100%"
-          onClick={() => callNative('openFocusModes')} />
+
+      <Card className="focus-status-card" padding={4}>
+        <div className="section-heading compact">
+          <div>
+            <p className="eyebrow">CURRENT PHONE SETTING</p>
+            <h2>{hasAccess && activeTitle ? activeTitle : 'Notification profile'}</h2>
+          </div>
+          <Badge label={hasAccess ? (activeTitle ? 'Active' : 'Available') : 'Access needed'}
+            variant={hasAccess ? (externallyChanged ? 'warning' : 'success') : 'neutral'} />
+        </div>
+        <p className="focus-status-copy">
+          {hasAccess
+            ? (externallyChanged
+              ? `Android is currently using ${focus.currentFilterLabel}. This differs from the last Omepikya mode selected.`
+              : `Android interruption filter: ${focus.currentFilterLabel || 'Unknown'}.`)
+            : 'Grant Do Not Disturb access before Omepikya can change Android interruption settings.'}
+        </p>
+        {!hasAccess ? (
+          <Button label="Grant Do Not Disturb access" variant="primary" width="100%"
+            onClick={() => callNative('openFocusAccessSettings')} />
+        ) : activeMode ? (
+          <Button label="Turn off focus mode" variant="secondary" width="100%"
+            onClick={() => callNative('turnOffFocusMode')} />
+        ) : null}
       </Card>
-      <div className="quick-grid">
-        <QuickAction symbol="◷" title="Focus timer" description="25, 45, 60 or 90 minutes"
-          onClick={() => callNative('openFocusTimer')} />
-        <QuickAction symbol="▦" title="Weekly schedule" description="Repeat on selected days"
-          onClick={() => callNative('openFocusSchedule')} />
-      </div>
+
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">YOUR MODES</p>
+            <h2>Choose a profile</h2>
+          </div>
+          <span className="section-count">05</span>
+        </div>
+        <div className="focus-mode-list">
+          {focusModes.map(mode => {
+            const selected = hasAccess && activeMode === mode.id;
+            return (
+              <div className="focus-mode-row" key={mode.id}>
+                <span className="focus-mode-symbol" aria-hidden="true">{mode.symbol}</span>
+                <div className="focus-mode-copy">
+                  <strong>{mode.title}</strong>
+                  <small>{mode.description}</small>
+                </div>
+                <Button label={selected ? 'Active' : 'Set'} variant={selected ? 'primary' : 'secondary'}
+                  size="sm" isDisabled={selected}
+                  onClick={() => callNative('setFocusMode', mode.id)} />
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">FOCUS TOOLS</p>
+            <h2>Build a routine</h2>
+          </div>
+        </div>
+        <div className="quick-grid">
+          <QuickAction symbol="◷" title="Focus timer" description="25, 45, 60 or 90 minutes"
+            onClick={() => callNative('openFocusTimer')} />
+          <QuickAction symbol="▦" title="Weekly schedule" description="Repeat on selected days"
+            onClick={() => callNative('openFocusSchedule')} />
+        </div>
+      </section>
       <div className="focus-note">
-        Focus modes control Android's interruption filter. Focus timers do not block apps.
+        These profiles change Android's interruption filter only. They do not block apps or selectively mute people inside third-party apps.
       </div>
     </div>
   );
@@ -398,14 +565,16 @@ function ActivityView() {
 const navItems = [
   { id: 'home', label: 'Home', symbol: '⌂' },
   { id: 'command', label: 'Command', symbol: '⌘' },
+  { id: 'screenTime', label: 'Time', symbol: '◷' },
   { id: 'focus', label: 'Focus', symbol: '◐' },
-  { id: 'activity', label: 'Activity', symbol: '◷' },
+  { id: 'activity', label: 'Activity', symbol: '▤' },
 ];
 
 export default function App() {
   const [view, setView] = useState('home');
   const [command, setCommand] = useState('');
   const [snapshot, setSnapshot] = useState(emptySnapshot);
+  const [screenTime, setScreenTime] = useState({ hasAccess: false, totalLabel: 'Loading…', week: [], apps: [] });
   const [connection, setConnection] = useState('Connecting to Android');
 
   const readSnapshot = useCallback(() => {
@@ -441,6 +610,23 @@ export default function App() {
       delete window.omepikyaUi;
     };
   }, [readSnapshot]);
+
+  const readScreenTime = useCallback(() => {
+    const bridge = native();
+    if (!bridge || typeof bridge.getScreenTimeSnapshot !== 'function') return;
+    try {
+      setScreenTime(JSON.parse(bridge.getScreenTimeSnapshot()));
+    } catch {
+      setScreenTime(current => ({ ...current, message: 'Unable to read screen time from Android.' }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view !== 'screenTime') return undefined;
+    readScreenTime();
+    const timer = window.setInterval(readScreenTime, 15000);
+    return () => window.clearInterval(timer);
+  }, [view, readScreenTime]);
 
   const runCommand = useCallback(() => {
     const value = command.trim();
@@ -503,7 +689,8 @@ export default function App() {
             <CommandView snapshot={snapshot} command={command} setCommand={setCommand}
               onExecute={runCommand} onPlan={planCommand} onVoice={startVoice} />
           ) : null}
-          {view === 'focus' ? <FocusView /> : null}
+          {view === 'screenTime' ? <ScreenTimeView data={screenTime} onRefresh={readScreenTime} /> : null}
+          {view === 'focus' ? <FocusView focus={snapshot.focus} /> : null}
           {view === 'activity' ? <ActivityView /> : null}
         </main>
 
