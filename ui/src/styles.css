@@ -962,3 +962,22 @@ button { -webkit-tap-highlight-color: transparent; }
   letter-spacing: .16em;
   font-weight: 700;
 }
+
+
+.proactive-overview, .proactive-security-note {
+  background: #171b23 !important;
+  border: 1px solid #303642 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.proactive-overview h2 { margin: 0; color: #f1f3f8; font-size: 17px; }
+.proactive-settings-list { display: flex; flex-direction: column; }
+.proactive-setting-row {
+  padding: 15px 2px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.proactive-setting-row:first-child { padding-top: 4px; }
+.proactive-setting-row:last-child { border-bottom: 0; }
+.proactive-setting-row [class*="astryx-switch"],
+.proactive-setting-row label { max-width: 100%; }
