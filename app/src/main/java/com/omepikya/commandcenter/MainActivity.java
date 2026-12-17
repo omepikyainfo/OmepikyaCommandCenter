@@ -703,7 +703,7 @@ public class MainActivity
         @JavascriptInterface
         public String saveTinyConfig(String endpoint, String token) {
             return tinyChatService == null
-                    ? "{\\"ok\\":false,\\"message\\":\\"Tiny service is unavailable.\\"}"
+                    ? "{}"
                     : tinyChatService.saveConfig(endpoint, token).toString();
         }
 
