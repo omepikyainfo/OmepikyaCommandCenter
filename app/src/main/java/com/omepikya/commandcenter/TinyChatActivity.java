@@ -41,10 +41,10 @@ public class TinyChatActivity extends AppCompatActivity {
     private static final int SPEECH_REQUEST_CODE = 3101;
     private static final String API_BASE = "api_base";
     private static final String API_TOKEN = "api_token";
-    private static final int INK = 0xFF17233B;
-    private static final int MUTED = 0xFF718096;
-    private static final int ACCENT = 0xFF5B6FF5;
-    private static final int CANVAS = 0xFFF5F7FC;
+    private static final int INK = 0xFFF3F4F8;
+    private static final int MUTED = 0xFFA0A6B3;
+    private static final int ACCENT = 0xFFB8C7FF;
+    private static final int CANVAS = 0xFF0B0D11;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private LinearLayout messages;
@@ -63,9 +63,9 @@ public class TinyChatActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(0xFFF5F7FC);
-        getWindow().setNavigationBarColor(0xFFF5F7FC);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().setStatusBarColor(CANVAS);
+        getWindow().setNavigationBarColor(CANVAS);
+        getWindow().getDecorView().setSystemUiVisibility(0);
         buildUi();
         textToSpeech = new TextToSpeech(this, status -> {
             ttsReady = status == TextToSpeech.SUCCESS;
@@ -125,7 +125,7 @@ public class TinyChatActivity extends AppCompatActivity {
         LinearLayout statusBar = new LinearLayout(this);
         statusBar.setGravity(Gravity.CENTER_VERTICAL);
         statusBar.setPadding(dp(12), dp(8), dp(12), dp(8));
-        statusBar.setBackground(round(0xFFFFFFFF, dp(13)));
+        statusBar.setBackground(round(0xFF171B23, dp(13)));
         statusDot = label("●", 10, 0xFFDAA044, Typeface.BOLD);
         statusBar.addView(statusDot);
         connectionStatus = label("API not configured", 12, MUTED, Typeface.NORMAL);
@@ -147,7 +147,7 @@ public class TinyChatActivity extends AppCompatActivity {
         LinearLayout composerCard = new LinearLayout(this);
         composerCard.setOrientation(LinearLayout.VERTICAL);
         composerCard.setPadding(dp(10), dp(8), dp(10), dp(6));
-        composerCard.setBackground(round(0xFFFFFFFF, dp(20)));
+        composerCard.setBackground(round(0xFF171B23, dp(20)));
         composerCard.setElevation(dp(3));
 
         LinearLayout composer = new LinearLayout(this);
@@ -156,7 +156,7 @@ public class TinyChatActivity extends AppCompatActivity {
         input.setHint("Message Tiny…");
         input.setTextSize(16);
         input.setTextColor(INK);
-        input.setHintTextColor(0xFF9AA6B8);
+        input.setHintTextColor(0xFF7F8795);
         input.setBackgroundColor(0x00000000);
         input.setPadding(dp(8), dp(10), dp(6), dp(10));
         input.setSingleLine(false);
@@ -211,7 +211,7 @@ public class TinyChatActivity extends AppCompatActivity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(dp(18), dp(22), dp(18), dp(22));
-        card.setBackground(round(0xFFFFFFFF, dp(20)));
+        card.setBackground(round(0xFF171B23, dp(20)));
 
         TextView orb = label("✦", 30, 0xFFFFFFFF, Typeface.BOLD);
         orb.setGravity(Gravity.CENTER);
@@ -524,9 +524,9 @@ public class TinyChatActivity extends AppCompatActivity {
         row.setGravity(user ? Gravity.END : Gravity.START);
         row.setOrientation(LinearLayout.VERTICAL);
 
-        TextView bubble = label(text, 15, user ? 0xFFFFFFFF : INK, Typeface.NORMAL);
+        TextView bubble = label(text, 15, 0xFFF3F4F8, Typeface.NORMAL);
         bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
-        bubble.setBackground(round(user ? ACCENT : 0xFFFFFFFF, dp(18)));
+        bubble.setBackground(round(user ? 0xFF394D85 : 0xFF252A34, dp(18)));
         bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(88));
         bubble.setTextIsSelectable(true);
         row.addView(bubble, new LinearLayout.LayoutParams(-2, -2));
