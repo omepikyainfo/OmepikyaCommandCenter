@@ -49,6 +49,17 @@
         android:fullBackupContent="@xml/backup_rules"
         android:theme="@style/AppTheme">
 
+        <!-- Focus alarms are internal; the system may also invoke this receiver after boot. -->
+        <receiver
+            android:name=".launcher.FocusSessionReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Scheduled automation receiver is internal and is invoked through an explicit PendingIntent. -->
         <receiver
             android:name=".automation.AutomationReceiver"
@@ -95,6 +106,11 @@
         </activity>
 
         <!-- Separate Android Home role: selecting this does not replace the command assistant. -->
+        <activity
+            android:name=".launcher.FocusSessionActivity"
+            android:exported="false"
+            android:theme="@style/LauncherTheme" />
+
         <activity
             android:name=".launcher.ScreenTimeActivity"
             android:exported="false"
