@@ -1313,6 +1313,200 @@ function HelpView({ onNavigate, setCommand }) {
   );
 }
 
+function LauncherHomeView() {
+  const [snapshot, setSnapshot] = useState({ apps: [], appCount: 0, defaultHome: false, loaded: false });
+  const [query, setQuery] = useState('');
+  const [now, setNow] = useState(() => new Date());
+  const [connection, setConnection] = useState('Connecting to Android');
+
+  const readLauncherSnapshot = useCallback(() => {
+    const bridge = window.OmepikyaLauncherAndroid;
+    if (!bridge || typeof bridge.getSnapshot !== 'function') {
+      setConnection('Launcher bridge unavailable');
+      return;
+    }
+    try {
+      const next = JSON.parse(bridge.getSnapshot());
+      setSnapshot(current => ({ ...current, ...next }));
+      setConnection('Connected');
+    } catch {
+      setConnection('Waiting for Android');
+    }
+  }, []);
+
+  useEffect(() => {
+    readLauncherSnapshot();
+    const timer = window.setInterval(readLauncherSnapshot, 5000);
+    window.omepikyaLauncherUi = {
+      handleLauncherEvent: next => {
+        try {
+          const parsed = typeof next === 'string' ? JSON.parse(next) : next;
+          setSnapshot(current => ({ ...current, ...parsed }));
+        } catch {
+          readLauncherSnapshot();
+        }
+      },
+    };
+    const clockTimer = window.setInterval(() => setNow(new Date()), 15000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearInterval(clockTimer);
+      delete window.omepikyaLauncherUi;
+    };
+  }, [readLauncherSnapshot]);
+
+  const apps = Array.isArray(snapshot.apps) ? snapshot.apps : [];
+  const needle = query.trim().toLocaleLowerCase();
+  const filteredApps = apps.filter(app =>
+    String(app.name || '').toLocaleLowerCase().includes(needle)
+      || String(app.packageName || '').toLocaleLowerCase().includes(needle)
+  );
+  const hour = now.getHours();
+  const greeting = hour < 12 ? 'Good morning.' : hour < 17 ? 'Good afternoon.' : 'Good evening.';
+  const time = new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(now);
+  const date = new Intl.DateTimeFormat(undefined, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(now);
+
+  const launch = packageName => {
+    const bridge = window.OmepikyaLauncherAndroid;
+    if (bridge && typeof bridge.launchApp === 'function') {
+      bridge.launchApp(packageName);
+    } else {
+      setConnection('Launcher bridge unavailable');
+    }
+  };
+
+  const openInfo = packageName => {
+    const bridge = window.OmepikyaLauncherAndroid;
+    if (bridge && typeof bridge.openAppInfo === 'function') {
+      bridge.openAppInfo(packageName);
+    }
+  };
+
+  const openNative = method => {
+    const bridge = window.OmepikyaLauncherAndroid;
+    if (bridge && typeof bridge[method] === 'function') bridge[method]();
+  };
+
+  return (
+    <div className="launcher-app">
+      <header className="launcher-header">
+        <button className="launcher-brand" type="button" aria-label="Refresh app list"
+          onClick={readLauncherSnapshot}>
+          <span className="launcher-brand-symbol">✳</span>
+          <span>OMEPIKYA</span>
+        </button>
+        <div className="launcher-header-actions">
+          <span className="launcher-connection" data-connected={connection === 'Connected'} title={connection} />
+          <button className="launcher-settings" type="button" aria-label="Phone settings"
+            onClick={() => openNative('openPhoneSettings')}>⚙</button>
+        </div>
+      </header>
+
+      <main className="launcher-main">
+        <section className="launcher-greeting">
+          <p className="launcher-date">{date}</p>
+          <h1>{greeting}</h1>
+          <p className="launcher-subtitle">Make room for what matters.</p>
+          <div className="launcher-clock" aria-label={time}>{time}</div>
+        </section>
+
+        <section className="launcher-controls">
+          <div className="launcher-home-status">
+            <div className="launcher-home-status-copy">
+              <span className="launcher-overline">YOUR HOME SCREEN</span>
+              <strong>{snapshot.defaultHome ? 'Omepikya is your default home.' : 'Make Omepikya your home.'}</strong>
+            </div>
+            <Badge label={snapshot.defaultHome ? 'Default' : 'Optional'} variant={snapshot.defaultHome ? 'success' : 'neutral'} />
+          </div>
+          {!snapshot.defaultHome ? (
+            <Button label="Set as default home" variant="secondary" width="100%"
+              onClick={() => openNative('requestHomeRole')} />
+          ) : null}
+          <div className="launcher-shortcuts">
+            <button type="button" onClick={() => openNative('openCommandCenter')}>
+              <span aria-hidden="true">⌘</span><strong>Command Center</strong>
+            </button>
+            <button type="button" onClick={() => openNative('openScreenTime')}>
+              <span aria-hidden="true">◷</span><strong>Screen time</strong>
+            </button>
+            <button type="button" onClick={() => openNative('openFocusModes')}>
+              <span aria-hidden="true">◐</span><strong>Focus</strong>
+            </button>
+          </div>
+        </section>
+
+        <section className="launcher-apps-section">
+          <div className="launcher-apps-heading">
+            <div>
+              <span className="launcher-overline">YOUR APPS</span>
+              <h2>Everything you need.</h2>
+            </div>
+            <span className="launcher-app-count">
+              {filteredApps.length}{query ? ` / ${apps.length}` : ''}
+            </span>
+          </div>
+
+          <label className="launcher-search">
+            <span aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              placeholder="Search apps"
+              aria-label="Search installed apps"
+            />
+            {query ? (
+              <button type="button" aria-label="Clear search" onClick={() => setQuery('')}>×</button>
+            ) : null}
+          </label>
+
+          {filteredApps.length ? (
+            <div className="launcher-app-list">
+              {filteredApps.map(app => (
+                <div className="launcher-app-item" key={app.packageName}>
+                  <button className="launcher-app-name" type="button"
+                    onClick={() => launch(app.packageName)}
+                    onContextMenu={event => {
+                      event.preventDefault();
+                      openInfo(app.packageName);
+                    }}
+                    aria-label={`Open ${app.name}. Long press or use App Info for settings.`}>
+                    {app.name}
+                  </button>
+                  <button className="launcher-app-info" type="button"
+                    onClick={() => openInfo(app.packageName)}
+                    aria-label={`App info for ${app.name}`}>
+                    INFO
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="launcher-empty">
+              {snapshot.loaded
+                ? (query ? 'No apps match your search.' : 'No launchable apps were found.')
+                : 'Loading your apps…'}
+            </div>
+          )}
+          <p className="launcher-apps-note">
+            Tap an app to open it. Hold an app name or use INFO for Android app settings.
+          </p>
+        </section>
+      </main>
+      <footer className="launcher-footer">
+        <span>OMEPIKYA</span><span>QUIET BY DESIGN</span>
+      </footer>
+    </div>
+  );
+}
+
 const navItems = [
   { id: 'home', label: 'Home', symbol: '⌂' },
   { id: 'command', label: 'Command', symbol: '⌘' },
@@ -1324,7 +1518,7 @@ const navItems = [
 export default function App() {
   const [view, setView] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get('screen');
-    return ['home', 'command', 'screenTime', 'focus', 'focusTimer', 'focusSchedule', 'history', 'automations', 'help', 'tiny', 'activity'].includes(requested)
+    return ['launcher', 'home', 'command', 'screenTime', 'focus', 'focusTimer', 'focusSchedule', 'history', 'automations', 'help', 'tiny', 'activity'].includes(requested)
       ? requested
       : 'home';
   });
@@ -1462,6 +1656,7 @@ export default function App() {
 
   return (
     <Theme theme={neutralTheme} mode="dark">
+      {view === 'launcher' ? <LauncherHomeView /> : (
       <div className="omepikya-app">
         <header className="app-header">
           <button className="brand-lockup" type="button" onClick={() => setView('home')}>
@@ -1511,6 +1706,7 @@ export default function App() {
         </nav>
         <div className="safe-bottom" />
       </div>
+      )}
     </Theme>
   );
 }
