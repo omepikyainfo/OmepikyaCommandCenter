@@ -50,11 +50,31 @@ android {
     }
 }
 
+// Build the bundled Astryx/React UI before Android packages its local WebView assets.
+def astryxUiDir = rootProject.file('ui')
+def npmExecutable = System.getProperty('os.name').toLowerCase().contains('windows') ? 'npm.cmd' : 'npm'
+
+tasks.register('buildAstryxUi', Exec) {
+    workingDir astryxUiDir
+    commandLine npmExecutable, 'install', '--no-audit', '--no-fund', '--no-package-lock'
+    doLast {
+        exec {
+            workingDir astryxUiDir
+            commandLine npmExecutable, 'run', 'build'
+        }
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn tasks.named('buildAstryxUi')
+}
+
 dependencies {
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.9.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.webkit:webkit:1.12.1'
 
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.mockito:mockito-core:4.11.0'
