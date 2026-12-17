@@ -79,6 +79,8 @@ public final class LauncherActivity extends AppCompatActivity {
     private TextView setHomeButton;
     private EditText searchField;
     private boolean activityDestroyed;
+    private volatile boolean appsLoaded;
+    private volatile boolean appLoadFailed;
     private WebView launcherWebView;
     private WebViewAssetLoader webViewAssetLoader;
 
@@ -395,6 +397,8 @@ public final class LauncherActivity extends AppCompatActivity {
                     installedApps.clear();
                     installedApps.addAll(loaded);
                 }
+                appsLoaded = true;
+                appLoadFailed = false;
                 if (appList != null && searchField != null) {
                     renderApps(searchField.getText().toString());
                 }
@@ -426,7 +430,8 @@ public final class LauncherActivity extends AppCompatActivity {
                 result.put("appCount", installedApps.size());
             }
             result.put("apps", apps);
-            result.put("loaded", true);
+            result.put("loaded", appsLoaded);
+            result.put("loadFailed", appLoadFailed);
         } catch (Exception ignored) {
             // Return a partial snapshot rather than interrupting launcher startup.
         }
