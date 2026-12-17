@@ -44,9 +44,9 @@ The first launcher foundation includes:
 - Long-press app rows to open that app's Android App Info screen.
 - A user-initiated Android Home-role request on Android 10+ and the Home settings fallback on older Android versions.
 - A Screen time page that reads today's app foreground-time summaries after the user explicitly enables Android Usage Access in Settings.
-- Focus sessions with 25/45/60/90-minute presets, pause/resume, early finish, a persistent alarm-backed timer, reboot restoration and an end-of-session notification.
+- Focus sessions with 25/45/60/90-minute presets, pause/resume, early finish, a persistent alarm-backed timer, reboot restoration and an end-of-session notification.\n- Weekly focus schedules with selectable weekdays, a local start time and a 25/45/60/90-minute session; the next occurrence is restored after reboot and device time/time-zone changes.
 
-Focus sessions are timers only: they continue while the user switches apps, but this version does not block apps or track what the user does during a focus block. App usage limits, blocking, recurring focus schedules, widgets, folders, gestures and deep theme customization remain future phases and must follow Android platform rules and explicit user consent.
+Focus sessions and weekly schedules are timers only: they continue while the user switches apps, but this version does not block apps or track what the user does during a focus block. A scheduled occurrence is skipped rather than interrupting a session that is already running or paused. When exact-alarm access is unavailable, Android may deliver a scheduled start later than its selected time. App usage limits, blocking, widgets, folders, gestures and deep theme customization remain future phases and must follow Android platform rules and explicit user consent.
 
 ## Supported command categories
 
