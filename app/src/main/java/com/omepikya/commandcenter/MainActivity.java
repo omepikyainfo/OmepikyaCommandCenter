@@ -220,6 +220,8 @@ public class MainActivity
                 intent
         );
 
+        loadUiForIntent(intent);
+
         handleAutomationIntent(
                 intent
         );
@@ -452,14 +454,7 @@ public class MainActivity
                 root
         );
 
-        String uiUrl = "https://appassets.androidplatform.net/assets/astryx-ui/index.html";
-        String initialView = getIntent() == null
-                ? ""
-                : getIntent().getStringExtra(EXTRA_INITIAL_VIEW);
-        if ("screenTime".equals(initialView) || "focus".equals(initialView)) {
-            uiUrl += "?screen=" + Uri.encode(initialView);
-        }
-        commandWebView.loadUrl(uiUrl);
+        loadUiForIntent(getIntent());
 
         proactiveAssistant.setListener(
                 suggestion -> {
@@ -1081,6 +1076,30 @@ public class MainActivity
                 commandWebView.evaluateJavascript(script, null);
             }
         });
+    }
+
+    private void loadUiForIntent(Intent intent) {
+        if (commandWebView == null) return;
+        String screen = intent == null ? "" : intent.getStringExtra(EXTRA_INITIAL_VIEW);
+        if (screen == null) screen = "";
+
+        boolean allowed = "home".equals(screen)
+                || "command".equals(screen)
+                || "screenTime".equals(screen)
+                || "focus".equals(screen)
+                || "focusTimer".equals(screen)
+                || "focusSchedule".equals(screen)
+                || "history".equals(screen)
+                || "automations".equals(screen)
+                || "help".equals(screen)
+                || "tiny".equals(screen)
+                || "activity".equals(screen);
+
+        String url = "https://appassets.androidplatform.net/assets/astryx-ui/index.html";
+        if (allowed) {
+            url += "?screen=" + Uri.encode(screen);
+        }
+        commandWebView.loadUrl(url);
     }
 
     private void requestOrStartFocusSession(int durationMinutes) {
