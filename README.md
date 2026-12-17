@@ -1,18 +1,18 @@
 # Omepikya Command Center
 
-Omepikya Command Center is an Android command-and-control assistant that accepts natural-language text and voice commands and routes them through a safety-aware execution pipeline.
+Omepikya Command Center is an Android command-and-control assistant that accepts natural-language text and voice commands and routes them through a safety-aware execution pipeline. The Android app now also includes the first foundation of **Omepikya Home**, a minimalist launcher that can be selected through Android's Home role.
 
 ## Current architecture
 
-The current codebase is a unified Phase 9 baseline, not the old Phase 1-only implementation described by earlier documentation.
+The current codebase is a unified Phase 9 command-center baseline with a separate launcher entry point.
 
 **Command pipeline**
 
 Input → normalization → alias/context resolution → intent intelligence → confidence gate → safety gate → planning/workflow → execution coordinator → verification/recovery → learning/context update.
 
-**Autonomous pipeline**
+**Launcher pipeline**
 
-Goal → decomposition → bounded autonomous plan → CommandBrain execution → step verification → persistence → recovery/replanning → completion.
+Android Home role → Omepikya Home → installed launchable-app discovery → app search → app launch / app-info settings.
 
 ### Major subsystems
 
@@ -31,6 +31,20 @@ Goal → decomposition → bounded autonomous plan → CommandBrain execution �
 - `plugins` — plugin runtime and event bus
 - `voice` — speech recognition/result handling and text-to-speech integration
 - `ui` — command, voice and settings screens
+- `launcher` — separate minimalist Android Home activity and app drawer
+
+## Omepikya Home — current scope
+
+The first launcher foundation includes:
+
+- An independent Android `HOME` / `DEFAULT` activity; the existing Command Center remains the normal app-icon entry point.
+- A minimalist dark home screen with a live clock and date.
+- Discovery of launchable apps using Android package visibility declarations.
+- Alphabetical app list, text search and tap-to-launch.
+- Long-press app rows to open that app's Android App Info screen.
+- A user-initiated Android Home-role request on Android 10+ and the Home settings fallback on older Android versions.
+
+This is a launcher foundation, not yet a full digital-wellbeing suite. App usage tracking, focus schedules, usage limits, accessibility-based blocking, widgets, folders, gestures and deep theme customization are future phases and must be implemented with explicit user consent and Android platform rules.
 
 ## Supported command categories
 
@@ -54,19 +68,16 @@ Sensitive operations are not intended to run silently. The command pipeline incl
 
 ## Build requirements
 
-The project has been modernized to:
-
 - Android Gradle Plugin `7.4.2`
 - Gradle `7.5`
 - compile/target SDK `34`
+- Minimum SDK `23`
 - AndroidX + Material dependencies
 - Java 8 source/target compatibility
 
 AGP 7.4.2 itself requires a modern JDK (JDK 11 is the supported runtime). Java 8 remains the source/target language level for compatibility with the existing codebase.
 
 ## Verification
-
-Pure NLP coverage is provided under `app/src/test`. The parser tests cover application intents, system-settings intents, empty input and WhatsApp message entity extraction.
 
 Run the standard checks from the project root:
 
@@ -79,14 +90,14 @@ For release validation, also run:
 
 ## Refactoring direction
 
-`CommandBrain` remains the orchestration boundary, but reusable parsing/formatting/context helper logic has been extracted to `CommandBrainSupport`. New capabilities should be implemented in their subsystem rather than adding action-specific logic to the brain itself.
+`CommandBrain` remains the orchestration boundary, but reusable parsing/formatting/context helper logic has been extracted to `CommandBrainSupport`. New command capabilities should be implemented in their subsystem rather than adding action-specific logic to the brain itself.
 
-Keep the dependency direction clear:
+Keep the command dependency direction clear:
 
 UI/Voice → CommandBrain → Intelligence/Planning/Safety → ExecutionCoordinator → ActionRouter → Actions/SystemBridge.
 
+Keep the launcher independent of command execution:
+
+LauncherActivity → Android PackageManager / Home role → installed app launch intents.
+
 Autonomous execution should continue to route generated steps through `CommandBrain` so the same safety, confidence and execution lifecycle applies to both direct and autonomous commands.
-
-## Project status
-
-The repository is now maintained as the modernized Command Center baseline. The next development work should focus on automated test coverage around execution/safety/autonomous flows and further extraction of domain-specific orchestration from `CommandBrain`, rather than adding another large monolithic layer.
