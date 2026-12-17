@@ -162,6 +162,7 @@ public class CommandView {
         content.setBackgroundColor(CANVAS);
         scrollView.addView(content, new ScrollView.LayoutParams(-1, -2));
         root.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1));
+        buildProactiveSuggestionCard();
 
         TextView greeting = textView("What can I help with?", 27, INK, Typeface.BOLD);
         greeting.setLetterSpacing(-0.025f);
