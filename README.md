@@ -50,27 +50,31 @@ Focus sessions and weekly schedules are timers only: they continue while the use
 
 ## Astryx UI integration
 
-The Command Center screen is being migrated to Meta's Astryx design system in `ui/`:
+Omepikya uses Meta's Astryx design system in the bundled React application under `ui/`:
 
-- React 19 + published `@astryxdesign/core` and the matching `@astryxdesign/theme-neutral` package.
-- Vite builds a local, bundled UI into `app/src/main/assets/astryx-ui`; the Android app does not fetch UI code or fonts from a CDN at runtime.
-- `MainActivity` hosts the bundle with AndroidX WebKit's `WebViewAssetLoader`.
-- A narrow `OmepikyaAndroid` JavaScript bridge calls the existing command, voice, history, focus and screen-time entry points. It does not expose arbitrary Intent creation, reflection, filesystem access or generic command execution.
-- The Java command engine, safety checks, runtime permissions, launcher, usage access, alarms and notification-policy controls remain native Android code.
+- React 19, published `@astryxdesign/core` and matching `@astryxdesign/theme-neutral` packages, StyleX and Vite.
+- Gradle builds the React app into `app/src/main/assets/astryx-ui`; screens, styles and fonts ship inside the APK and do not download UI code from a CDN at runtime.
+- Both `MainActivity` (Command Center) and `LauncherActivity` (Android HOME role) host the same bundle with AndroidX WebKit's `WebViewAssetLoader`.
+- The Command Center surfaces include Home, Command, Screen Time, Focus Modes, Focus Timer, Weekly Schedule, History, Automations, Help and Tiny Chat.
+- The Android launcher surface uses a text-first searchable app list, live clock/date, default-home status and quick links. Package discovery, launch intents, App Info and HOME role selection remain native.
+- `OmepikyaAndroid` and `OmepikyaLauncherAndroid` are narrow, separate JavaScript bridges with named operations. They do not expose arbitrary Intent creation, reflection, filesystem access or generic command execution.
+- The Java command engine, confirmation/safety pipeline, voice permissions, Usage Access, Do Not Disturb, session/schedule alarms, app discovery and app launching remain native Android code.
+- The WebView uses a local-only content policy. The launcher and Command Center both load the packaged bundle from the Android asset loader.
 
-**Build prerequisite:** Node.js 20.19+ (or 22.12+) and npm. Gradle runs the `ui` npm install and Vite production build before Android asset packaging. For a UI-only preview, run `npm install` and `npm run dev` from `ui/`.
+**Build prerequisite:** Node.js 20.19+ (or 22.12+) and npm. Gradle runs the `ui` install and Vite production build before Android asset packaging. For a UI-only preview, run `npm install` and `npm run dev` from `ui/`.
 
 ## Omepikya UI/UX direction
 
-The app is moving to one consistent, dark, text-first interface across its launcher and command tools:
+The app uses a consistent, dark, text-first design language across its launcher and command tools:
 
-- **Home:** minimalist searchable app list, live clock/date, and direct entry points to Command Center and wellbeing controls.
-- **Command Center:** clear command composer, quick actions, execution status/console, history, automations and help, with direct Screen time and Focus navigation.
-- **Screen time:** today's usage total, seven-day usage chart and per-app breakdown.
-- **Focus:** interruption profiles, one-off focus timer and recurring weekly schedules.
-- **Tiny chat and Help:** dark surfaces and shared type/color treatment.
+- **Home launcher:** searchable alphabetical app list, live clock/date, default-home selection and direct Command Center / Screen Time / Focus shortcuts.
+- **Command Center:** command composer, quick actions, live service status, execution console, confirmation controls, history, automations and Help.
+- **Screen Time:** today's usage total, seven-day chart and per-app breakdown from Android Usage Events.
+- **Focus:** Do Not Disturb, Sleep, Reduce Interruptions, Personal Time and Work; plus a focus timer and weekly schedule.
+- **History and Automations:** persisted execution records, search, schedule creation and cancellation.
+- **Tiny Chat and Help:** integrated into the same Astryx navigation and theme.
 
-Focus profiles change Android's system interruption filter only after the user grants Notification Policy access. They do not block apps or selectively mute a person inside every third-party app. App limits and app blocking are not implemented in this release.
+Focus profiles change Android's interruption filter only after the user grants Notification Policy access. They do not block apps or selectively mute a person inside every third-party app. Focus timers do not block apps. App limits and app blocking are not implemented in this release.
 
 ## Supported command categories
 
