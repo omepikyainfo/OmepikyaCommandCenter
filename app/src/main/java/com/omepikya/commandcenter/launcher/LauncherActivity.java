@@ -203,6 +203,32 @@ public final class LauncherActivity extends AppCompatActivity {
         addShortcut(shortcuts, "System settings", "Device controls",
                 this::openPhoneSettings);
 
+        LinearLayout screenTimeCard = new LinearLayout(this);
+        screenTimeCard.setGravity(Gravity.CENTER_VERTICAL);
+        screenTimeCard.setPadding(dp(15), dp(12), dp(15), dp(12));
+        screenTimeCard.setBackground(background(SURFACE_HIGH, dp(14)));
+        LinearLayout.LayoutParams screenTimeParams =
+                new LinearLayout.LayoutParams(-1, dp(64));
+        screenTimeParams.topMargin = dp(10);
+        page.addView(screenTimeCard, screenTimeParams);
+
+        LinearLayout screenTimeText = new LinearLayout(this);
+        screenTimeText.setOrientation(LinearLayout.VERTICAL);
+        screenTimeCard.addView(screenTimeText,
+                new LinearLayout.LayoutParams(0, -2, 1));
+
+        screenTimeText.addView(text("Screen time & focus", 14, TEXT, true));
+        TextView screenTimeSubtitle = text("See your app usage today", 11, MUTED, false);
+        LinearLayout.LayoutParams screenTimeSubtitleParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        screenTimeSubtitleParams.topMargin = dp(3);
+        screenTimeText.addView(screenTimeSubtitle, screenTimeSubtitleParams);
+
+        TextView screenTimeArrow = text("→", 20, ACCENT, true);
+        screenTimeCard.addView(screenTimeArrow);
+        screenTimeCard.setOnClickListener(v ->
+                startActivity(new Intent(this, ScreenTimeActivity.class)));
+
         LinearLayout sectionHeader = new LinearLayout(this);
         sectionHeader.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams sectionParams =
