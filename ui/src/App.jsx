@@ -72,6 +72,39 @@ function QuickAction({ symbol, title, description, onClick }) {
   );
 }
 
+function PendingConfirmation({ visible }) {
+  if (!visible) return null;
+  return (
+    <Card className="confirmation-card" padding={4}>
+      <div className="confirmation-heading">
+        <span className="confirmation-symbol" aria-hidden="true">!</span>
+        <div>
+          <p className="eyebrow">YOUR APPROVAL IS NEEDED</p>
+          <h2>Confirm this action?</h2>
+        </div>
+      </div>
+      <p className="body-copy">
+        Omepikya is waiting for your decision before continuing. Review the action
+        in the command details, then confirm or cancel it.
+      </p>
+      <div className="confirmation-actions">
+        <Button
+          label="Confirm"
+          variant="primary"
+          size="lg"
+          onClick={() => callNative('confirmPendingCommand', true)}
+        />
+        <Button
+          label="Cancel"
+          variant="secondary"
+          size="lg"
+          onClick={() => callNative('confirmPendingCommand', false)}
+        />
+      </div>
+    </Card>
+  );
+}
+
 function CommandComposer({ value, onChange, onExecute, onPlan, onVoice, busy }) {
   return (
     <section className="composer">
@@ -174,6 +207,8 @@ function HomeView({ snapshot, command, setCommand, onExecute, onPlan, onVoice, o
         </div>
       </Card>
 
+      <PendingConfirmation visible={snapshot.awaitingConfirmation} />
+
       <section className="section-block">
         <div className="section-heading">
           <div>
@@ -272,6 +307,7 @@ function CommandView({ snapshot, command, setCommand, onExecute, onPlan, onVoice
           busy={snapshot.executionActive}
         />
       </Card>
+      <PendingConfirmation visible={snapshot.awaitingConfirmation} />
       <Card className="console-card" padding={4}>
         <div className="console-top">
           <Badge label={snapshot.executionActive ? 'Executing' : snapshot.executionState || 'Ready'}
