@@ -433,13 +433,14 @@ public final class LauncherActivity extends AppCompatActivity {
     }
 
     private void refreshHomeStatus() {
-        boolean isDefault = false;
+        boolean defaultHome = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             RoleManager roleManager = getSystemService(RoleManager.class);
-            isDefault = roleManager != null
+            defaultHome = roleManager != null
                     && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)
                     && roleManager.isRoleHeld(RoleManager.ROLE_HOME);
         }
+        final boolean isDefault = defaultHome;
 
         if (homeStatus != null) {
             homeStatus.setText(isDefault ? "✓  DEFAULT HOME SCREEN" : "YOUR HOME SCREEN");
