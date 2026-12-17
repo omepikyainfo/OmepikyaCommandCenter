@@ -229,6 +229,30 @@ public final class LauncherActivity extends AppCompatActivity {
         screenTimeCard.setOnClickListener(v ->
                 startActivity(new Intent(this, ScreenTimeActivity.class)));
 
+        LinearLayout focusCard = new LinearLayout(this);
+        focusCard.setGravity(Gravity.CENTER_VERTICAL);
+        focusCard.setPadding(dp(15), dp(12), dp(15), dp(12));
+        focusCard.setBackground(background(SURFACE, dp(14)));
+        LinearLayout.LayoutParams focusParams =
+                new LinearLayout.LayoutParams(-1, dp(64));
+        focusParams.topMargin = dp(10);
+        page.addView(focusCard, focusParams);
+
+        LinearLayout focusText = new LinearLayout(this);
+        focusText.setOrientation(LinearLayout.VERTICAL);
+        focusCard.addView(focusText, new LinearLayout.LayoutParams(0, -2, 1));
+
+        focusText.addView(text("Focus session", 14, TEXT, true));
+        TextView focusSubtitle = text("Start a 25, 45 or 60 minute block", 11, MUTED, false);
+        LinearLayout.LayoutParams focusSubtitleParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        focusSubtitleParams.topMargin = dp(3);
+        focusText.addView(focusSubtitle, focusSubtitleParams);
+
+        focusCard.addView(text("→", 20, ACCENT, true));
+        focusCard.setOnClickListener(v ->
+                startActivity(new Intent(this, FocusSessionActivity.class)));
+
         LinearLayout sectionHeader = new LinearLayout(this);
         sectionHeader.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams sectionParams =
