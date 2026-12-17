@@ -2,6 +2,8 @@ package com.omepikya.commandcenter;
 
 import android.Manifest;
 import android.app.AlertDialog;
+import android.content.Context;
+
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -52,6 +54,8 @@ import com.omepikya.commandcenter.security.SafetyDecision;
 import com.omepikya.commandcenter.security.SafetyGuard;
 import com.omepikya.commandcenter.ui.command.CommandView;
 import com.omepikya.commandcenter.voice.VoiceEngine;
+import com.omepikya.commandcenter.launcher.FocusModeController;
+import com.omepikya.commandcenter.launcher.ScreenTimeDataProvider;
 
 import java.text.DateFormat;
 import java.util.List;
@@ -508,6 +512,8 @@ public class MainActivity
             commandWebView.onResume();
         }
 
+        FocusModeController.applyPendingIfGranted(this);
+
         /*
          * Restore scheduled alarms.
          */
@@ -574,6 +580,7 @@ public class MainActivity
             snapshot.put("lastResult", resultMessage);
             snapshot.put("lastResultSuccess",
                     lastResult == null ? JSONObject.NULL : lastResult.isSuccess());
+            snapshot.put("focus", FocusModeController.snapshot(this));
         } catch (Exception ignored) {
             // Return the fields collected so far; the Web UI remains usable.
         }
@@ -677,6 +684,71 @@ public class MainActivity
         }
 
         @JavascriptInterface
+        public String getScreenTimeSnapshot() {
+            return ScreenTimeDataProvider.snapshot(MainActivity.this).toString();
+        }
+
+        @JavascriptInterface
+        public void openUsageAccessSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                } catch (Exception e) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Open Android Settings → Special app access → Usage access.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getFocusSnapshot() {
+            return FocusModeController.snapshot(MainActivity.this).toString();
+        }
+
+        @JavascriptInterface
+        public void setFocusMode(String modeId) {
+            runOnUiThread(() -> {
+                boolean applied = FocusModeController.activate(MainActivity.this, modeId);
+                if (!applied && !FocusModeController.hasAccess(MainActivity.this)) {
+                    openNotificationPolicySettings();
+                } else if (!applied) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Android did not allow the focus mode change.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void turnOffFocusMode() {
+            runOnUiThread(() -> {
+                if (!FocusModeController.hasAccess(MainActivity.this)) {
+                    openNotificationPolicySettings();
+                    return;
+                }
+                if (!FocusModeController.deactivate(MainActivity.this)) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Android did not allow this change.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void openFocusAccessSettings() {
+            runOnUiThread(() -> openNotificationPolicySettings());
+        }
+
+        @JavascriptInterface
         public void openFocusModes() {
             runOnUiThread(() -> onFocusRequested());
         }
@@ -725,6 +797,18 @@ public class MainActivity
                     ).show();
                 }
             });
+        }
+    }
+
+    private void openNotificationPolicySettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+        } catch (Exception e) {
+            Toast.makeText(
+                    this,
+                    "Open Android Settings → Special app access → Do Not Disturb access.",
+                    Toast.LENGTH_LONG
+            ).show();
         }
     }
 
