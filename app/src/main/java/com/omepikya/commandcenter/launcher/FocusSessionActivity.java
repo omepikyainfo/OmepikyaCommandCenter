@@ -152,6 +152,10 @@ public final class FocusSessionActivity extends AppCompatActivity {
                     return;
                 }
                 selectedMinutes = presets[index];
+                if (FocusSessionManager.STATE_COMPLETED.equals(
+                        FocusSessionManager.getState(this))) {
+                    FocusSessionManager.finish(this);
+                }
                 refreshPresetStyles();
                 updateScreen();
             });
@@ -213,6 +217,11 @@ public final class FocusSessionActivity extends AppCompatActivity {
 
         String state = FocusSessionManager.getState(this);
         long remaining = FocusSessionManager.getRemainingMillis(this);
+        if (FocusSessionManager.STATE_RUNNING.equals(state) && remaining <= 0L) {
+            FocusSessionManager.completeIfDue(this);
+            state = FocusSessionManager.getState(this);
+            remaining = FocusSessionManager.getRemainingMillis(this);
+        }
 
         if (FocusSessionManager.STATE_RUNNING.equals(state)) {
             timer.setText(FocusSessionFormatter.formatRemaining(remaining));
