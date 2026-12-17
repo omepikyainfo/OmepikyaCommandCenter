@@ -21,10 +21,19 @@
     <!-- Exact alarms when the platform requires special access -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
-    <!-- Android 11+ package visibility for speech recognition services. -->
+    <!-- Declare the app as a possible home-screen provider without requiring that feature. -->
+    <uses-feature
+        android:name="android.software.home_screen"
+        android:required="false" />
+
+    <!-- Android 11+ package visibility for speech services and launchable apps. -->
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 
@@ -69,6 +78,7 @@
             android:name=".ProactiveSettingsActivity"
             android:exported="false" />
 
+        <!-- Keep the command assistant as the normal app icon entry point. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -77,6 +87,21 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- Separate Android Home role: selecting this does not replace the command assistant. -->
+        <activity
+            android:name=".launcher.LauncherActivity"
+            android:exported="true"
+            android:label="Omepikya Home"
+            android:theme="@style/LauncherTheme">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
         </activity>
