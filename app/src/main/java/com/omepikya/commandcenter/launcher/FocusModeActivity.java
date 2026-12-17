@@ -300,14 +300,14 @@ public final class FocusModeActivity extends AppCompatActivity {
         }
 
         if (!manager.isNotificationPolicyAccessGranted()) {
-            getPreferences(Context.MODE_PRIVATE).edit()
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString(KEY_PENDING_MODE, modeId)
                     .apply();
             openPolicyAccessSettings();
             return;
         }
 
-        SharedPreferences preferences = getPreferences(Context.MODE_PRIVATE);
+        SharedPreferences preferences = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String currentlySelected = preferences.getString(KEY_ACTIVE, "");
         if (currentlySelected.isEmpty()) {
             preferences.edit()
@@ -334,7 +334,7 @@ public final class FocusModeActivity extends AppCompatActivity {
 
     private void deactivateMode() {
         NotificationManager manager = getSystemService(NotificationManager.class);
-        SharedPreferences preferences = getPreferences(Context.MODE_PRIVATE);
+        SharedPreferences preferences = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (manager == null || !manager.isNotificationPolicyAccessGranted()) {
             openPolicyAccessSettings();
             return;
@@ -370,7 +370,7 @@ public final class FocusModeActivity extends AppCompatActivity {
     }
 
     private void applyPendingModeIfGranted() {
-        SharedPreferences preferences = getPreferences(Context.MODE_PRIVATE);
+        SharedPreferences preferences = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String pending = preferences.getString(KEY_PENDING_MODE, "");
         if (pending.isEmpty()) return;
 
@@ -386,7 +386,7 @@ public final class FocusModeActivity extends AppCompatActivity {
         NotificationManager manager = getSystemService(NotificationManager.class);
         boolean hasAccess = manager != null && manager.isNotificationPolicyAccessGranted();
 
-        String active = getPreferences(Context.MODE_PRIVATE).getString(KEY_ACTIVE, "");
+        String active = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_ACTIVE, "");
         Mode mode = findMode(active);
         int currentFilter = manager == null
                 ? NotificationManager.INTERRUPTION_FILTER_UNKNOWN
