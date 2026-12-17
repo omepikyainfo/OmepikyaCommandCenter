@@ -275,6 +275,118 @@ button { -webkit-tap-highlight-color: transparent; }
 .focus-feature h2 { font-size: 22px; }
 .body-copy { margin: 0; color: #a0a6b3; font-size: 13px; line-height: 1.55; }
 .focus-note { padding: 0 4px; color: #8d97a8; font-size: 11px; line-height: 1.55; }
+.permission-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  background: linear-gradient(145deg, rgba(37,43,57,.98), rgba(19,23,31,.98)) !important;
+  border: 1px solid #3a4251 !important;
+}
+.permission-card h2 { margin: -5px 0 0; color: #f3f4f8; font-size: 20px; letter-spacing: -.025em; }
+.permission-symbol {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: #293246;
+  color: #c7d2ff;
+  font-size: 29px;
+}
+.usage-total-card, .usage-week-card {
+  background: #171b23 !important;
+  border: 1px solid #303642 !important;
+}
+.usage-total-card .eyebrow { margin: 0; }
+.usage-total {
+  margin-top: 16px;
+  color: #f3f4f8;
+  font-size: clamp(35px, 10vw, 48px);
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -.055em;
+  font-variant-numeric: tabular-nums;
+}
+.usage-caption { margin: 8px 0 0; color: #8e99aa; font-size: 11px; }
+.usage-chart {
+  height: 145px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+  margin-top: 18px;
+  padding-top: 9px;
+  border-bottom: 1px solid #353c49;
+}
+.usage-day { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
+.usage-bar-track {
+  width: 100%;
+  height: 112px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.usage-bar {
+  width: min(22px, 72%);
+  min-height: 5px;
+  border-radius: 7px 7px 3px 3px;
+  background: #465064;
+  transition: height .25s ease;
+}
+.usage-bar[data-today="true"] { background: #b8c7ff; box-shadow: 0 0 18px rgba(184,199,255,.16); }
+.usage-day-label { padding-bottom: 8px; color: #8e99aa; font-size: 10px; }
+.usage-day-label[data-today="true"] { color: #c5d0ff; font-weight: 700; }
+.usage-app-list { display: flex; flex-direction: column; }
+.usage-app-row {
+  min-width: 0;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255,255,255,.065);
+}
+.usage-app-rank { width: 25px; flex: 0 0 25px; color: #737e91; font-size: 10px; font-variant-numeric: tabular-nums; }
+.usage-app-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.usage-app-copy strong { overflow: hidden; color: #e9ecf3; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.usage-app-copy small { overflow: hidden; color: #808a9b; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
+.usage-app-duration { flex: 0 0 auto; color: #c5d0ff; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.focus-status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: radial-gradient(circle at 94% 0%, rgba(123,145,215,.16), transparent 43%), #171b23 !important;
+  border: 1px solid #303642 !important;
+}
+.focus-status-card .section-heading h2 { font-size: 18px; }
+.focus-status-copy { margin: 0; color: #a0a6b3; font-size: 12px; line-height: 1.5; }
+.focus-mode-list { display: flex; flex-direction: column; }
+.focus-mode-row {
+  min-width: 0;
+  min-height: 82px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 1px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.focus-mode-symbol {
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #252f44;
+  color: #c5d0ff;
+  font-size: 19px;
+}
+.focus-mode-copy { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.focus-mode-copy strong { color: #e9ecf3; font-size: 12px; font-weight: 650; }
+.focus-mode-copy small { color: #8e99aa; font-size: 10px; line-height: 1.35; }
+.focus-mode-row > *:last-child { flex: 0 0 auto; }
+
 .activity-list { display: flex; flex-direction: column; gap: 9px; }
 .activity-list .quick-action { min-height: 76px; }
 
