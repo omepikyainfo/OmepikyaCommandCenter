@@ -1,10 +1,10 @@
 package com.omepikya.commandcenter.launcher;
 
-import android.app.TimePickerDialog;
+import android.Manifest;\nimport android.app.TimePickerDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Bundle;
+import android.content.pm.PackageManager;\nimport android.os.Build;\nimport android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -250,6 +250,21 @@ public final class FocusScheduleActivity extends AppCompatActivity {
             return;
         }
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingSaveAfterNotificationPermission = true;
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    NOTIFICATION_PERMISSION_REQUEST
+            );
+            return;
+        }
+
+        persistSchedule(true);
+    }
+
+    private void persistSchedule(boolean notificationsAllowed) {
         boolean saved = FocusScheduleManager.save(
                 this,
                 selectedDaysMask,
@@ -262,8 +277,32 @@ public final class FocusScheduleActivity extends AppCompatActivity {
             return;
         }
 
-        Toast.makeText(this, "Weekly focus schedule saved.", Toast.LENGTH_SHORT).show();
+        Toast.makeText(
+                this,
+                notificationsAllowed
+                        ? "Weekly focus schedule saved."
+                        : "Schedule saved. Completion notifications may be hidden by Android.",
+                Toast.LENGTH_LONG
+        ).show();
         updateScheduleStatus();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode,
+            @androidx.annotation.NonNull String[] permissions,
+            @androidx.annotation.NonNull int[] grantResults
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != NOTIFICATION_PERMISSION_REQUEST
+                || !pendingSaveAfterNotificationPermission) {
+            return;
+        }
+
+        pendingSaveAfterNotificationPermission = false;
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        persistSchedule(granted);
     }
 
     private void updateScheduleStatus() {
