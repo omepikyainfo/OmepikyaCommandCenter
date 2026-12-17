@@ -101,7 +101,6 @@ public final class LauncherActivity extends AppCompatActivity {
 
         buildAstryxLauncher();
         refreshHomeStatus();
-        loadInstalledApps();
     }
 
     @Override
@@ -112,6 +111,7 @@ public final class LauncherActivity extends AppCompatActivity {
         FocusSessionManager.restoreAfterBoot(this);
         FocusScheduleManager.restore(this);
         refreshHomeStatus();
+        loadInstalledApps();
         publishLauncherSnapshot();
     }
 
