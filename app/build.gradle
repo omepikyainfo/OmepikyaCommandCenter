@@ -56,6 +56,12 @@ def npmExecutable = System.getProperty('os.name').toLowerCase().contains('window
 
 tasks.register('buildAstryxUi', Exec) {
     workingDir astryxUiDir
+    inputs.files(
+            fileTree(astryxUiDir) {
+                exclude 'node_modules/**'
+            }
+    )
+    outputs.dir(rootProject.file('app/src/main/assets/astryx-ui'))
     commandLine npmExecutable, 'install', '--no-audit', '--no-fund', '--no-package-lock'
     doLast {
         exec {
