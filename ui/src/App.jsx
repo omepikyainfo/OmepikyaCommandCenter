@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Badge } from '@astryxdesign/core/Badge';
+import { Switch } from '@astryxdesign/core/Switch';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
@@ -1036,6 +1037,8 @@ function ActivityView({ onNavigate }) {
           onClick={() => onNavigate('tiny')} />
         <QuickAction symbol="?" title="Help & commands" description="Learn what Omepikya can do"
           onClick={() => onNavigate('help')} />
+        <QuickAction symbol="⚙" title="Assistant preferences" description="Control proactive suggestions"
+          onClick={() => onNavigate('proactiveSettings')} />
       </div>
     </div>
   );
@@ -1280,6 +1283,130 @@ const helpTopics = [
   },
 ];
 
+const proactiveOptions = [
+  {
+    key: 'enabled',
+    title: 'Proactive suggestions',
+    description: 'Allow Omepikya to surface useful actions without waiting for a command.',
+  },
+  {
+    key: 'behavior',
+    title: 'Behavior suggestions',
+    description: 'Use repeated command patterns to make more relevant suggestions.',
+  },
+  {
+    key: 'context',
+    title: 'Context suggestions',
+    description: 'Use recent commands and current context when suggesting an action.',
+  },
+  {
+    key: 'automation',
+    title: 'Automation suggestions',
+    description: 'Remind you about upcoming scheduled tasks.',
+  },
+  {
+    key: 'confirmSensitive',
+    title: 'Confirm sensitive actions',
+    description: 'Keep an explicit confirmation step before sensitive actions.',
+  },
+];
+
+function ProactiveSettingsView({ settings, onNavigate, onReset }) {
+  const defaults = {
+    enabled: true,
+    behavior: true,
+    context: true,
+    automation: true,
+    confirmSensitive: true,
+  };
+  const [values, setValues] = useState({ ...defaults, ...(settings || {}) });
+  const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    setValues(current => ({ ...current, ...(settings || {}) }));
+  }, [
+    settings?.enabled,
+    settings?.behavior,
+    settings?.context,
+    settings?.automation,
+    settings?.confirmSensitive,
+  ]);
+
+  const change = (key, value) => {
+    setValues(current => ({ ...current, [key]: value }));
+    setMessage('Saving preference…');
+    if (!callNative('setProactiveSetting', key, value)) {
+      setMessage('Android settings bridge unavailable.');
+    }
+  };
+
+  return (
+    <div className="screen-stack">
+      <button className="back-link" type="button" onClick={() => onNavigate('activity')}>
+        ‹  Activity
+      </button>
+      <div className="page-title">
+        <p className="eyebrow">OMEPIKYA / PREFERENCES</p>
+        <h1>Helpful, on your terms.</h1>
+        <p>Choose when Omepikya can offer suggestions and how it handles sensitive actions.</p>
+      </div>
+
+      <Card className="proactive-overview" padding={4}>
+        <div className="section-heading compact">
+          <div>
+            <p className="eyebrow">PROACTIVE INTELLIGENCE</p>
+            <h2>{values.enabled ? 'Suggestions are enabled' : 'Suggestions are paused'}</h2>
+          </div>
+          <Badge label={values.enabled ? 'On' : 'Off'} variant={values.enabled ? 'success' : 'neutral'} />
+        </div>
+        <p className="body-copy">
+          Omepikya can surface relevant ideas based on your selected preferences.
+          Suggestions never authorize or execute sensitive actions by themselves.
+        </p>
+      </Card>
+
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">SUGGESTION CONTROLS</p>
+            <h2>What should Omepikya use?</h2>
+          </div>
+        </div>
+        <div className="proactive-settings-list">
+          {proactiveOptions.map(option => (
+            <div className="proactive-setting-row" key={option.key}>
+              <Switch
+                label={option.title}
+                description={option.description}
+                value={!!values[option.key]}
+                isDisabled={option.key !== 'enabled' && !values.enabled}
+                onChange={next => change(option.key, next)}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {message ? <p className="schedule-feedback" role="status">{message}</p> : null}
+      <Card className="proactive-security-note" padding={4}>
+        <p className="eyebrow">SAFETY</p>
+        <p className="body-copy">
+          Sensitive actions continue to follow the native command safety and confirmation pipeline.
+          Turning off suggestions does not disable commands; disabling confirmation changes only the
+          preference used by that pipeline.
+        </p>
+      </Card>
+      <Button label="Reset preferences to defaults" variant="secondary" width="100%"
+        onClick={() => {
+          setValues(defaults);
+          setMessage('Restoring defaults…');
+          callNative('resetProactiveSettings');
+          onReset();
+        }} />
+    </div>
+  );
+}
+
 function HelpView({ onNavigate, setCommand }) {
   return (
     <div className="screen-stack">
@@ -1522,7 +1649,7 @@ const navItems = [
 export default function App() {
   const [view, setView] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get('screen');
-    return ['launcher', 'home', 'command', 'screenTime', 'focus', 'focusTimer', 'focusSchedule', 'history', 'automations', 'help', 'tiny', 'activity'].includes(requested)
+    return ['launcher', 'home', 'command', 'screenTime', 'focus', 'focusTimer', 'focusSchedule', 'history', 'automations', 'help', 'proactiveSettings', 'tiny', 'activity'].includes(requested)
       ? requested
       : 'home';
   });
@@ -1693,6 +1820,7 @@ export default function App() {
           {view === 'history' ? <HistoryView data={historyData} onRefresh={readHistory} /> : null}
           {view === 'automations' ? <AutomationsView data={automationData} onRefresh={readAutomations} /> : null}
           {view === 'help' ? <HelpView onNavigate={setView} setCommand={setCommand} /> : null}
+          {view === 'proactiveSettings' ? <ProactiveSettingsView settings={snapshot.proactiveSettings} onNavigate={setView} onReset={readSnapshot} /> : null}
           {view === 'tiny' ? <TinyChatView nativeEvent={nativeEvent} /> : null}
           {view === 'activity' ? <ActivityView onNavigate={setView} /> : null}
         </main>
