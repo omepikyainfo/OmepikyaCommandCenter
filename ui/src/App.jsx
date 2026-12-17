@@ -1467,7 +1467,11 @@ function LauncherHomeView() {
             ) : null}
           </label>
 
-          {filteredApps.length ? (
+          {snapshot.loadFailed ? (
+            <div className="launcher-empty">
+              Android couldn't load your apps. Check app access and try reopening the launcher.
+            </div>
+          ) : filteredApps.length ? (
             <div className="launcher-app-list">
               {filteredApps.map(app => (
                 <div className="launcher-app-item" key={app.packageName}>
