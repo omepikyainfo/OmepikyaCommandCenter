@@ -41,10 +41,10 @@ public class TinyChatActivity extends AppCompatActivity {
     private static final int SPEECH_REQUEST_CODE = 3101;
     private static final String API_BASE = "api_base";
     private static final String API_TOKEN = "api_token";
-    private static final int INK = 0xFF17233B;
-    private static final int MUTED = 0xFF718096;
-    private static final int ACCENT = 0xFF5B6FF5;
-    private static final int CANVAS = 0xFFF5F7FC;
+    private static final int INK = 0xFF172642;
+    private static final int MUTED = 0xFF71809A;
+    private static final int ACCENT = 0xFF5268E8;
+    private static final int CANVAS = 0xFFF4F6FB;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private LinearLayout messages;
@@ -111,6 +111,8 @@ public class TinyChatActivity extends AppCompatActivity {
         Button newChat = new Button(this);
         newChat.setText("NEW");
         newChat.setTextSize(11);
+        newChat.setTextColor(ACCENT);
+        newChat.setBackground(round(0xFFEAF0FF, dp(12)));
         newChat.setAllCaps(false);
         newChat.setOnClickListener(v -> confirmNewChat());
         header.addView(newChat, new LinearLayout.LayoutParams(-2, dp(44)));
@@ -118,6 +120,8 @@ public class TinyChatActivity extends AppCompatActivity {
         Button settings = new Button(this);
         settings.setText("⚙");
         settings.setContentDescription("Tiny API settings");
+        settings.setTextColor(INK);
+        settings.setBackground(round(0xFFF0F3F8, dp(12)));
         settings.setOnClickListener(v -> showApiSettings(false));
         header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(44)));
         root.addView(header);
@@ -168,6 +172,8 @@ public class TinyChatActivity extends AppCompatActivity {
         micButton = new Button(this);
         micButton.setText("🎙");
         micButton.setTextSize(17);
+        micButton.setTextColor(ACCENT);
+        micButton.setBackground(round(0xFFEAF0FF, dp(15)));
         micButton.setContentDescription("Dictate a message to Tiny");
         micButton.setOnClickListener(v -> startDictation());
         composer.addView(micButton, new LinearLayout.LayoutParams(dp(46), dp(46)));
@@ -175,6 +181,7 @@ public class TinyChatActivity extends AppCompatActivity {
         sendButton = new Button(this);
         sendButton.setText("➤");
         sendButton.setTextSize(20);
+        sendButton.setAllCaps(false);
         sendButton.setTextColor(0xFFFFFFFF);
         sendButton.setBackground(round(ACCENT, dp(15)));
         sendButton.setContentDescription("Send message to Tiny");
