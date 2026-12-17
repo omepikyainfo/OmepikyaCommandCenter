@@ -355,56 +355,67 @@ public final class LauncherActivity extends AppCompatActivity {
 
     private void loadInstalledApps() {
         if (appCount != null) appCount.setText("Loading…");
-        appLoader.execute(() -> {
-            PackageManager pm = getPackageManager();
-            Intent query = new Intent(Intent.ACTION_MAIN);
-            query.addCategory(Intent.CATEGORY_LAUNCHER);
+        try {
+            appLoader.execute(() -> {
+                try {
+                    PackageManager pm = getPackageManager();
+                    Intent query = new Intent(Intent.ACTION_MAIN);
+                    query.addCategory(Intent.CATEGORY_LAUNCHER);
 
-            List<ResolveInfo> matches;
-            if (Build.VERSION.SDK_INT >= 33) {
-                matches = pm.queryIntentActivities(
-                        query,
-                        PackageManager.ResolveInfoFlags.of(0)
-                );
-            } else {
-                //noinspection deprecation
-                matches = pm.queryIntentActivities(query, 0);
-            }
+                    List<ResolveInfo> matches;
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        matches = pm.queryIntentActivities(
+                                query,
+                                PackageManager.ResolveInfoFlags.of(0)
+                        );
+                    } else {
+                        //noinspection deprecation
+                        matches = pm.queryIntentActivities(query, 0);
+                    }
 
-            List<AppEntry> loaded = new ArrayList<>();
-            java.util.HashSet<String> seenPackages = new java.util.HashSet<>();
+                    List<AppEntry> loaded = new ArrayList<>();
+                    java.util.HashSet<String> seenPackages = new java.util.HashSet<>();
+                    for (ResolveInfo info : matches) {
+                        if (info.activityInfo == null) continue;
+                        String packageName = info.activityInfo.packageName;
+                        if (packageName == null || !seenPackages.add(packageName)) continue;
 
-            for (ResolveInfo info : matches) {
-                if (info.activityInfo == null) continue;
-                String packageName = info.activityInfo.packageName;
-                if (packageName == null || !seenPackages.add(packageName)) continue;
+                        CharSequence label = info.loadLabel(pm);
+                        String appName = label == null ? packageName : label.toString();
+                        loaded.add(new AppEntry(appName, packageName, info.activityInfo.name));
+                    }
 
-                CharSequence label = info.loadLabel(pm);
-                String appName = label == null ? packageName : label.toString();
-                loaded.add(new AppEntry(
-                        appName,
-                        packageName,
-                        info.activityInfo.name
-                ));
-            }
+                    Collator collator = Collator.getInstance();
+                    Collections.sort(loaded, (a, b) -> collator.compare(a.name, b.name));
 
-            Collator collator = Collator.getInstance();
-            Collections.sort(loaded, (a, b) -> collator.compare(a.name, b.name));
-
-            mainHandler.post(() -> {
-                if (activityDestroyed) return;
-                synchronized (installedApps) {
-                    installedApps.clear();
-                    installedApps.addAll(loaded);
+                    mainHandler.post(() -> {
+                        if (activityDestroyed) return;
+                        synchronized (installedApps) {
+                            installedApps.clear();
+                            installedApps.addAll(loaded);
+                        }
+                        appsLoaded = true;
+                        appLoadFailed = false;
+                        if (appList != null && searchField != null) {
+                            renderApps(searchField.getText().toString());
+                        }
+                        publishLauncherSnapshot();
+                    });
+                } catch (Exception error) {
+                    mainHandler.post(() -> {
+                        if (activityDestroyed) return;
+                        appsLoaded = true;
+                        appLoadFailed = true;
+                        synchronized (installedApps) {
+                            installedApps.clear();
+                        }
+                        publishLauncherSnapshot();
+                    });
                 }
-                appsLoaded = true;
-                appLoadFailed = false;
-                if (appList != null && searchField != null) {
-                    renderApps(searchField.getText().toString());
-                }
-                publishLauncherSnapshot();
             });
-        });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {
+            // The Activity is already shutting down.
+        }
     }
 
     private JSONObject createLauncherSnapshot() {
