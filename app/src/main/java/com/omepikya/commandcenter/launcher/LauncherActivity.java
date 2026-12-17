@@ -7,7 +7,6 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,7 +20,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextClock;
@@ -350,12 +348,10 @@ public final class LauncherActivity extends AppCompatActivity {
 
                 CharSequence label = info.loadLabel(pm);
                 String appName = label == null ? packageName : label.toString();
-                Drawable icon = info.loadIcon(pm);
                 loaded.add(new AppEntry(
                         appName,
                         packageName,
-                        info.activityInfo.name,
-                        icon
+                        info.activityInfo.name
                 ));
             }
 
@@ -561,13 +557,11 @@ public final class LauncherActivity extends AppCompatActivity {
         final String name;
         final String packageName;
         final String activityName;
-        final Drawable icon;
 
-        AppEntry(String name, String packageName, String activityName, Drawable icon) {
+        AppEntry(String name, String packageName, String activityName) {
             this.name = name;
             this.packageName = packageName;
             this.activityName = activityName;
-            this.icon = icon;
         }
     }
 }
