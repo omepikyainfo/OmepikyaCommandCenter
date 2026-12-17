@@ -18,6 +18,9 @@
     <!-- Android 13+ notification permission -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- User-granted access for Android Do Not Disturb interruption filters. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
     <!-- Exact alarms when the platform requires special access -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
@@ -117,6 +120,11 @@
 
         <activity
             android:name=".launcher.FocusScheduleActivity"
+            android:exported="false"
+            android:theme="@style/LauncherTheme" />
+
+        <activity
+            android:name=".launcher.FocusModeActivity"
             android:exported="false"
             android:theme="@style/LauncherTheme" />
 
