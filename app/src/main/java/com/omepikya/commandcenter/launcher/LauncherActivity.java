@@ -197,38 +197,12 @@ public final class LauncherActivity extends AppCompatActivity {
         shortcutsParams.topMargin = dp(18);
         page.addView(shortcuts, shortcutsParams);
 
-        addShortcut(shortcuts, "Command assistant", "Voice & actions",
+        addShortcut(shortcuts, "Command Center", "Commands & voice",
                 () -> startActivity(new Intent(this, com.omepikya.commandcenter.MainActivity.class)));
         View shortcutGap = new View(this);
         shortcuts.addView(shortcutGap, new LinearLayout.LayoutParams(dp(10), 1));
-        addShortcut(shortcuts, "System settings", "Device controls",
-                this::openPhoneSettings);
-
-        LinearLayout screenTimeCard = new LinearLayout(this);
-        screenTimeCard.setGravity(Gravity.CENTER_VERTICAL);
-        screenTimeCard.setPadding(dp(15), dp(12), dp(15), dp(12));
-        screenTimeCard.setBackground(background(SURFACE_HIGH, dp(14)));
-        LinearLayout.LayoutParams screenTimeParams =
-                new LinearLayout.LayoutParams(-1, dp(64));
-        screenTimeParams.topMargin = dp(10);
-        page.addView(screenTimeCard, screenTimeParams);
-
-        LinearLayout screenTimeText = new LinearLayout(this);
-        screenTimeText.setOrientation(LinearLayout.VERTICAL);
-        screenTimeCard.addView(screenTimeText,
-                new LinearLayout.LayoutParams(0, -2, 1));
-
-        screenTimeText.addView(text("Screen time & focus", 14, TEXT, true));
-        TextView screenTimeSubtitle = text("See your app usage today", 11, MUTED, false);
-        LinearLayout.LayoutParams screenTimeSubtitleParams =
-                new LinearLayout.LayoutParams(-1, -2);
-        screenTimeSubtitleParams.topMargin = dp(3);
-        screenTimeText.addView(screenTimeSubtitle, screenTimeSubtitleParams);
-
-        TextView screenTimeArrow = text("→", 20, ACCENT, true);
-        screenTimeCard.addView(screenTimeArrow);
-        screenTimeCard.setOnClickListener(v ->
-                startActivity(new Intent(this, ScreenTimeActivity.class)));
+        addShortcut(shortcuts, "Screen time", "Your app usage",
+                () -> startActivity(new Intent(this, ScreenTimeActivity.class)));
 
         LinearLayout focusCard = new LinearLayout(this);
         focusCard.setGravity(Gravity.CENTER_VERTICAL);
@@ -243,8 +217,8 @@ public final class LauncherActivity extends AppCompatActivity {
         focusText.setOrientation(LinearLayout.VERTICAL);
         focusCard.addView(focusText, new LinearLayout.LayoutParams(0, -2, 1));
 
-        focusText.addView(text("Focus modes & sessions", 14, TEXT, true));
-        TextView focusSubtitle = text("Timer, screen time & weekly schedule", 11, MUTED, false);
+        focusText.addView(text("Focus modes", 14, TEXT, true));
+        TextView focusSubtitle = text("Do Not Disturb, Sleep, Work & timer", 11, MUTED, false);
         LinearLayout.LayoutParams focusSubtitleParams =
                 new LinearLayout.LayoutParams(-1, -2);
         focusSubtitleParams.topMargin = dp(3);
