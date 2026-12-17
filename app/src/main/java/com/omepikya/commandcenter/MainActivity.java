@@ -109,6 +109,9 @@ public class MainActivity
         );
 
         setTitle("OMEPIKYA");
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().hide();
+        }
 
         setupCommandCenter();
 
