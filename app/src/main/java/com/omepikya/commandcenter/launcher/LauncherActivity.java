@@ -403,26 +403,21 @@ public final class LauncherActivity extends AppCompatActivity {
         }
     }
 
+    /**
+     * Minimal text-first app list inspired by the reference launcher.
+     * The full app identity remains available through App Info on long press.
+     */
     private void addAppRow(LinearLayout parent, AppEntry app) {
         LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(8), dp(7), dp(10), dp(7));
-        row.setBackground(background(BG, dp(12)));
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(dp(12), dp(6), dp(12), dp(6));
+        row.setBackground(background(BG, dp(10)));
 
-        ImageView icon = new ImageView(this);
-        icon.setImageDrawable(app.icon);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams iconParams =
-                new LinearLayout.LayoutParams(dp(40), dp(40));
-        iconParams.rightMargin = dp(13);
-        row.addView(icon, iconParams);
-
-        TextView name = text(app.name, 14, TEXT, false);
-        row.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
-
-        TextView launch = text("↗", 18, MUTED, false);
-        launch.setGravity(Gravity.CENTER);
-        row.addView(launch, new LinearLayout.LayoutParams(dp(32), dp(40)));
+        TextView name = text(app.name, 16, TEXT, true);
+        name.setGravity(Gravity.CENTER);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.addView(name, new LinearLayout.LayoutParams(-1, -1));
 
         row.setOnClickListener(v -> launchApp(app));
         row.setOnLongClickListener(v -> {
@@ -430,13 +425,14 @@ public final class LauncherActivity extends AppCompatActivity {
             return true;
         });
 
-        parent.addView(row, new LinearLayout.LayoutParams(-1, dp(54)));
+        parent.addView(row, new LinearLayout.LayoutParams(-1, dp(52)));
 
         View divider = new View(this);
         divider.setBackgroundColor(DIVIDER);
         LinearLayout.LayoutParams dividerParams =
                 new LinearLayout.LayoutParams(-1, dp(1));
-        dividerParams.leftMargin = dp(60);
+        dividerParams.leftMargin = dp(12);
+        dividerParams.rightMargin = dp(12);
         parent.addView(divider, dividerParams);
     }
 
