@@ -1173,6 +1173,7 @@ public class MainActivity
                 || "history".equals(screen)
                 || "automations".equals(screen)
                 || "help".equals(screen)
+                || "proactiveSettings".equals(screen)
                 || "tiny".equals(screen)
                 || "activity".equals(screen);
 
