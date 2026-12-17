@@ -19,6 +19,12 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -30,6 +36,10 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.webkit.WebViewAssetLoader;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.text.Collator;
 import java.text.SimpleDateFormat;
@@ -69,6 +79,8 @@ public final class LauncherActivity extends AppCompatActivity {
     private TextView setHomeButton;
     private EditText searchField;
     private boolean activityDestroyed;
+    private WebView launcherWebView;
+    private WebViewAssetLoader webViewAssetLoader;
 
     private final ActivityResultLauncher<Intent> homeRoleLauncher =
             registerForActivityResult(
@@ -85,7 +97,7 @@ public final class LauncherActivity extends AppCompatActivity {
         window.setNavigationBarColor(BG);
         window.getDecorView().setSystemUiVisibility(0);
 
-        buildScreen();
+        buildAstryxLauncher();
         refreshHomeStatus();
         loadInstalledApps();
     }
@@ -93,10 +105,53 @@ public final class LauncherActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (launcherWebView != null) launcherWebView.onResume();
         // Rebuild persisted alarms when the user returns to the app after a force-stop.
         FocusSessionManager.restoreAfterBoot(this);
         FocusScheduleManager.restore(this);
         refreshHomeStatus();
+        publishLauncherSnapshot();
+    }
+
+    private void buildAstryxLauncher() {
+        launcherWebView = new WebView(this);
+        launcherWebView.setBackgroundColor(BG);
+        WebSettings settings = launcherWebView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setSupportZoom(false);
+        settings.setDisplayZoomControls(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+
+        webViewAssetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .build();
+        launcherWebView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(
+                    WebView view,
+                    WebResourceRequest request
+            ) {
+                return webViewAssetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view,
+                    WebResourceRequest request
+            ) {
+                Uri uri = request.getUrl();
+                return !("https".equals(uri.getScheme())
+                        && "appassets.androidplatform.net".equals(uri.getHost()));
+            }
+        });
+        launcherWebView.addJavascriptInterface(new LauncherBridge(), "OmepikyaLauncherAndroid");
+        setContentView(launcherWebView);
+        launcherWebView.loadUrl(
+                "https://appassets.androidplatform.net/assets/astryx-ui/index.html?screen=launcher"
+        );
     }
 
     private void buildScreen() {
@@ -297,7 +352,7 @@ public final class LauncherActivity extends AppCompatActivity {
     }
 
     private void loadInstalledApps() {
-        appCount.setText("Loading…");
+        if (appCount != null) appCount.setText("Loading…");
         appLoader.execute(() -> {
             PackageManager pm = getPackageManager();
             Intent query = new Intent(Intent.ACTION_MAIN);
@@ -336,11 +391,151 @@ public final class LauncherActivity extends AppCompatActivity {
 
             mainHandler.post(() -> {
                 if (activityDestroyed) return;
-                installedApps.clear();
-                installedApps.addAll(loaded);
-                renderApps(searchField == null ? "" : searchField.getText().toString());
+                synchronized (installedApps) {
+                    installedApps.clear();
+                    installedApps.addAll(loaded);
+                }
+                if (appList != null && searchField != null) {
+                    renderApps(searchField.getText().toString());
+                }
+                publishLauncherSnapshot();
             });
         });
+    }
+
+    private JSONObject createLauncherSnapshot() {
+        JSONObject result = new JSONObject();
+        JSONArray apps = new JSONArray();
+        try {
+            boolean defaultHome = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                RoleManager roleManager = getSystemService(RoleManager.class);
+                defaultHome = roleManager != null
+                        && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)
+                        && roleManager.isRoleHeld(RoleManager.ROLE_HOME);
+            }
+            result.put("defaultHome", defaultHome);
+            result.put("homeStatus", defaultHome ? "Default home screen" : "Not the default home screen");
+            synchronized (installedApps) {
+                for (AppEntry entry : installedApps) {
+                    JSONObject app = new JSONObject();
+                    app.put("name", entry.name);
+                    app.put("packageName", entry.packageName);
+                    apps.put(app);
+                }
+                result.put("appCount", installedApps.size());
+            }
+            result.put("apps", apps);
+            result.put("loaded", true);
+        } catch (Exception ignored) {
+            // Return a partial snapshot rather than interrupting launcher startup.
+        }
+        return result;
+    }
+
+    private void publishLauncherSnapshot() {
+        WebView view = launcherWebView;
+        if (view == null) return;
+        String payload = createLauncherSnapshot().toString();
+        String script = "window.omepikyaLauncherUi && window.omepikyaLauncherUi.handleLauncherEvent("
+                + payload + ");";
+        view.post(() -> {
+            if (launcherWebView != null) {
+                launcherWebView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    private AppEntry findInstalledApp(String packageName) {
+        if (packageName == null || packageName.trim().isEmpty()) return null;
+        synchronized (installedApps) {
+            for (AppEntry entry : installedApps) {
+                if (packageName.equals(entry.packageName)) return entry;
+            }
+        }
+        return null;
+    }
+
+    public final class LauncherBridge {
+        @JavascriptInterface
+        public String getSnapshot() {
+            return createLauncherSnapshot().toString();
+        }
+
+        @JavascriptInterface
+        public void launchApp(String packageName) {
+            runOnUiThread(() -> {
+                AppEntry entry = findInstalledApp(packageName);
+                if (entry == null) {
+                    Toast.makeText(LauncherActivity.this,
+                            "That app is no longer available.", Toast.LENGTH_SHORT).show();
+                    loadInstalledApps();
+                    return;
+                }
+                LauncherActivity.this.launchApp(entry);
+            });
+        }
+
+        @JavascriptInterface
+        public void openAppInfo(String packageName) {
+            runOnUiThread(() -> {
+                if (findInstalledApp(packageName) == null) {
+                    Toast.makeText(LauncherActivity.this,
+                            "That app is no longer available.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                LauncherActivity.this.openAppInfo(packageName);
+            });
+        }
+
+        @JavascriptInterface
+        public void requestHomeRole() {
+            runOnUiThread(() -> LauncherActivity.this.requestHomeRole());
+        }
+
+        @JavascriptInterface
+        public void openPhoneSettings() {
+            runOnUiThread(() -> LauncherActivity.this.openPhoneSettings());
+        }
+
+        @JavascriptInterface
+        public void openCommandCenter() {
+            openMainScreen("home");
+        }
+
+        @JavascriptInterface
+        public void openScreenTime() {
+            openMainScreen("screenTime");
+        }
+
+        @JavascriptInterface
+        public void openFocusModes() {
+            openMainScreen("focus");
+        }
+
+        @JavascriptInterface
+        public void openFocusTimer() {
+            openMainScreen("focusTimer");
+        }
+
+        @JavascriptInterface
+        public void openFocusSchedule() {
+            openMainScreen("focusSchedule");
+        }
+
+        private void openMainScreen(String screen) {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(
+                        LauncherActivity.this,
+                        com.omepikya.commandcenter.MainActivity.class
+                );
+                intent.putExtra(
+                        com.omepikya.commandcenter.MainActivity.EXTRA_INITIAL_VIEW,
+                        screen
+                );
+                startActivity(intent);
+            });
+        }
     }
 
     private void renderApps(@NonNull String rawQuery) {
@@ -482,6 +677,7 @@ public final class LauncherActivity extends AppCompatActivity {
                 }
             });
         }
+        publishLauncherSnapshot();
     }
 
     private void openPhoneSettings() {
@@ -522,10 +718,27 @@ public final class LauncherActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onPause() {
+        if (launcherWebView != null) launcherWebView.onPause();
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         activityDestroyed = true;
         mainHandler.removeCallbacksAndMessages(null);
         appLoader.shutdownNow();
+        if (launcherWebView != null) {
+            launcherWebView.removeJavascriptInterface("OmepikyaLauncherAndroid");
+            launcherWebView.stopLoading();
+            if (launcherWebView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) launcherWebView.getParent()).removeView(launcherWebView);
+            }
+            launcherWebView.setWebViewClient(null);
+            launcherWebView.destroy();
+            launcherWebView = null;
+        }
+        webViewAssetLoader = null;
         super.onDestroy();
     }
 
