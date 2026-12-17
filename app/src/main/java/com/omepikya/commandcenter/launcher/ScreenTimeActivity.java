@@ -328,18 +328,6 @@ public final class ScreenTimeActivity extends AppCompatActivity {
         usageList.addView(info);
     }
 
-    static String formatDuration(long durationMillis) {
-        long totalMinutes = Math.max(0L, durationMillis) / 60000L;
-        if (totalMinutes < 1L) return "Less than 1 min";
-
-        long hours = totalMinutes / 60L;
-        long minutes = totalMinutes % 60L;
-
-        if (hours == 0L) return minutes + " min";
-        if (minutes == 0L) return hours + " hr";
-        return hours + " hr " + minutes + " min";
-    }
-
     private TextView text(String value, float size, int color, boolean bold) {
         TextView view = new TextView(this);
         view.setText(value);
