@@ -422,7 +422,8 @@ public final class LauncherActivity extends AppCompatActivity {
         JSONObject result = new JSONObject();
         JSONArray apps = new JSONArray();
         try {
-            result.put("defaultHome", isDefaultHome());
+            boolean defaultHome = isDefaultHome();
+            result.put("defaultHome", defaultHome);
             result.put("homeStatus", defaultHome ? "Default home screen" : "Not the default home screen");
             synchronized (installedApps) {
                 for (AppEntry entry : installedApps) {
