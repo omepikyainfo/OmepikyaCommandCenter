@@ -68,6 +68,8 @@ public class MainActivity
         implements CommandView.Listener,
         VoiceEngine.Listener {
 
+    public static final String EXTRA_INITIAL_VIEW = "omepikya.initial_view";
+
     private static final int MICROPHONE_REQUEST_CODE =
             2001;
 
@@ -430,9 +432,14 @@ public class MainActivity
                 root
         );
 
-        commandWebView.loadUrl(
-                "https://appassets.androidplatform.net/assets/astryx-ui/index.html"
-        );
+        String uiUrl = "https://appassets.androidplatform.net/assets/astryx-ui/index.html";
+        String initialView = getIntent() == null
+                ? ""
+                : getIntent().getStringExtra(EXTRA_INITIAL_VIEW);
+        if ("screenTime".equals(initialView) || "focus".equals(initialView)) {
+            uiUrl += "?screen=" + Uri.encode(initialView);
+        }
+        commandWebView.loadUrl(uiUrl);
 
         proactiveAssistant.setListener(
                 suggestion -> {
