@@ -566,6 +566,33 @@ public class MainActivity
         publishUiSnapshot();
     }
 
+    private void navigateAstryxTo(String screen) {
+        if (screen == null) return;
+        boolean allowed = "home".equals(screen)
+                || "command".equals(screen)
+                || "screenTime".equals(screen)
+                || "focus".equals(screen)
+                || "focusTimer".equals(screen)
+                || "focusSchedule".equals(screen)
+                || "history".equals(screen)
+                || "automations".equals(screen)
+                || "help".equals(screen)
+                || "proactiveSettings".equals(screen)
+                || "tiny".equals(screen)
+                || "activity".equals(screen);
+        if (!allowed) return;
+
+        WebView view = commandWebView;
+        if (view == null) return;
+        String script = "window.omepikyaUi && window.omepikyaUi.navigateTo('"
+                + screen + "');";
+        view.post(() -> {
+            if (commandWebView != null) {
+                commandWebView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
     private JSONObject createUiSnapshot() {
         JSONObject snapshot = new JSONObject();
         try {
@@ -828,18 +855,12 @@ public class MainActivity
 
         @JavascriptInterface
         public void openFocusTimer() {
-            runOnUiThread(() -> startActivity(new Intent(
-                    MainActivity.this,
-                    com.omepikya.commandcenter.launcher.FocusSessionActivity.class
-            )));
+            runOnUiThread(() -> navigateAstryxTo("focusTimer"));
         }
 
         @JavascriptInterface
         public void openFocusSchedule() {
-            runOnUiThread(() -> startActivity(new Intent(
-                    MainActivity.this,
-                    com.omepikya.commandcenter.launcher.FocusScheduleActivity.class
-            )));
+            runOnUiThread(() -> navigateAstryxTo("focusSchedule"));
         }
 
         @JavascriptInterface
@@ -1019,6 +1040,11 @@ public class MainActivity
         @JavascriptInterface
         public void openHelp() {
             runOnUiThread(() -> onHelpRequested());
+        }
+
+        @JavascriptInterface
+        public void openProactiveSettings() {
+            runOnUiThread(() -> navigateAstryxTo("proactiveSettings"));
         }
 
         @JavascriptInterface
@@ -1337,7 +1363,7 @@ public class MainActivity
 
     @Override
     public void onTinyChatRequested() {
-        startActivity(new Intent(this, TinyChatActivity.class));
+        navigateAstryxTo("tiny");
     }
 
     @Override
@@ -2029,16 +2055,7 @@ public class MainActivity
 
     @Override
     public void onProactiveSettingsRequested() {
-
-        Intent intent =
-                new Intent(
-                        this,
-                        ProactiveSettingsActivity.class
-                );
-
-        startActivity(
-                intent
-        );
+        navigateAstryxTo("proactiveSettings");
     }
 
     private void showSafetyConfirmation(
@@ -2213,36 +2230,27 @@ public class MainActivity
 
     @Override
     public void onHistoryRequested() {
-
-        showExecutionHistory();
+        navigateAstryxTo("history");
     }
 
     @Override
     public void onAutomationsRequested() {
-
-        showAutomations();
+        navigateAstryxTo("automations");
     }
 
     @Override
     public void onHelpRequested() {
-
-        openHelp();
+        navigateAstryxTo("help");
     }
 
     @Override
     public void onScreenTimeRequested() {
-        startActivity(new Intent(
-                this,
-                com.omepikya.commandcenter.launcher.ScreenTimeActivity.class
-        ));
+        navigateAstryxTo("screenTime");
     }
 
     @Override
     public void onFocusRequested() {
-        startActivity(new Intent(
-                this,
-                com.omepikya.commandcenter.launcher.FocusModeActivity.class
-        ));
+        navigateAstryxTo("focus");
     }
 
     private void showExecutionHistory() {
