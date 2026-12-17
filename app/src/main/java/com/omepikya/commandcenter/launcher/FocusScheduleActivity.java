@@ -25,6 +25,7 @@ import java.util.Locale;
 /** Editor for a weekly, local-time focus routine. */
 public final class FocusScheduleActivity extends AppCompatActivity {
 
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 42029;
     private static final int BG = Color.rgb(15, 17, 21);
     private static final int SURFACE = Color.rgb(25, 28, 34);
     private static final int SURFACE_HIGH = Color.rgb(34, 38, 45);
@@ -49,6 +50,7 @@ public final class FocusScheduleActivity extends AppCompatActivity {
     private TextView statusSummary;
     private TextView saveButton;
     private TextView disableButton;
+    private boolean pendingSaveAfterNotificationPermission;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
