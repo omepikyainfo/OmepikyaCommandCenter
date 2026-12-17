@@ -1021,7 +1021,6 @@ public class CommandView {
     }
 
     public void setVoiceStatus(boolean ready) {
-        voiceReady = ready;
         setStatus(voiceStatus, ready ? "READY" : "UNAVAILABLE", ready);
         updateSystemReadinessLabel();
     }
@@ -1046,7 +1045,6 @@ public class CommandView {
     }
 
     public void setAutomationStatus(boolean ready) {
-        automationReady = ready;
         setStatus(automationStatus, ready ? "READY" : "UNAVAILABLE", ready);
         updateSystemReadinessLabel();
     }
