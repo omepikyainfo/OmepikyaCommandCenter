@@ -43,8 +43,9 @@ The first launcher foundation includes:
 - Alphabetical app list, text search and tap-to-launch.
 - Long-press app rows to open that app's Android App Info screen.
 - A user-initiated Android Home-role request on Android 10+ and the Home settings fallback on older Android versions.
+- A Screen time page that reads today's app foreground-time summaries after the user explicitly enables Android Usage Access in Settings.
 
-This is a launcher foundation, not yet a full digital-wellbeing suite. App usage tracking, focus schedules, usage limits, accessibility-based blocking, widgets, folders, gestures and deep theme customization are future phases and must be implemented with explicit user consent and Android platform rules.
+The current digital-wellbeing scope is limited to read-only usage summaries. Focus schedules, usage limits, accessibility-based blocking, widgets, folders, gestures and deep theme customization remain future phases and must be implemented with explicit user consent and Android platform rules.
 
 ## Supported command categories
 
