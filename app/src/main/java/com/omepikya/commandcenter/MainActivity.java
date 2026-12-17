@@ -2,27 +2,44 @@ package com.omepikya.commandcenter;
 
 import android.Manifest;
 import android.app.AlertDialog;
+import android.content.Context;
+
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
+import android.speech.RecognizerIntent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+import android.view.View;
+import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.webkit.WebViewAssetLoader;
 
 import com.omepikya.commandcenter.automation.AutomationCore;
+import com.omepikya.commandcenter.automation.ProactiveSettings;
 import com.omepikya.commandcenter.automation.AutomationReceiver;
 import com.omepikya.commandcenter.automation.AutomationTask;
 import com.omepikya.commandcenter.automation.ProactiveAssistant;
 import com.omepikya.commandcenter.core.CommandBrain;
+import com.omepikya.commandcenter.core.CommandDataProvider;
 import com.omepikya.commandcenter.core.CommandResult;
 import com.omepikya.commandcenter.execution.ExecutionControlCenter;
 import com.omepikya.commandcenter.execution.ExecutionEvent;
+import com.omepikya.commandcenter.execution.ExecutionMonitor;
 import com.omepikya.commandcenter.execution.ExecutionResult;
 import com.omepikya.commandcenter.execution.ExecutionTrace;
 import com.omepikya.commandcenter.planning.CommandPlan;
@@ -40,15 +57,26 @@ import com.omepikya.commandcenter.security.SafetyDecision;
 import com.omepikya.commandcenter.security.SafetyGuard;
 import com.omepikya.commandcenter.ui.command.CommandView;
 import com.omepikya.commandcenter.voice.VoiceEngine;
+import com.omepikya.commandcenter.launcher.FocusModeController;
+import com.omepikya.commandcenter.launcher.FocusToolsController;
+import com.omepikya.commandcenter.launcher.FocusSessionFormatter;
+import com.omepikya.commandcenter.launcher.FocusScheduleCalculator;
+import com.omepikya.commandcenter.launcher.ScreenTimeDataProvider;
+import com.omepikya.commandcenter.TinyChatService;
 
 import java.text.DateFormat;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
+import org.json.JSONObject;
 
 public class MainActivity
         extends AppCompatActivity
         implements CommandView.Listener,
         VoiceEngine.Listener {
+
+    public static final String EXTRA_INITIAL_VIEW = "omepikya.initial_view";
 
     private static final int MICROPHONE_REQUEST_CODE =
             2001;
@@ -56,9 +84,19 @@ public class MainActivity
     private static final int CONTACTS_REQUEST_CODE =
             2002;
 
+    private static final int TINY_SPEECH_REQUEST_CODE = 3101;
+
+    private static final int FOCUS_NOTIFICATIONS_REQUEST_CODE = 42031;
+
     private CommandBrain commandBrain;
 
     private CommandView commandView;
+
+    private WebView commandWebView;
+
+    private WebViewAssetLoader webViewAssetLoader;
+
+    private TinyChatService tinyChatService;
 
     private VoiceEngine voiceEngine;
 
@@ -67,6 +105,12 @@ public class MainActivity
     private ProactiveAssistant proactiveAssistant;
 
     private String pendingCommunicationCommand;
+
+    private int pendingFocusStartMinutes = -1;
+    private int pendingScheduleDaysMask = -1;
+    private int pendingScheduleHour = -1;
+    private int pendingScheduleMinute = -1;
+    private int pendingScheduleDurationMinutes = -1;
 
     private ExecutionControlCenter executionControlCenter;
 
@@ -109,7 +153,13 @@ public class MainActivity
         );
 
         setTitle("OMEPIKYA");
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().hide();
+        }
+        getWindow().setStatusBarColor(0xFF080A0E);
+        getWindow().setNavigationBarColor(0xFF080A0E);
 
+        tinyChatService = new TinyChatService(getApplicationContext());
         setupCommandCenter();
 
         if (savedInstanceState != null) {
@@ -170,6 +220,8 @@ public class MainActivity
         setIntent(
                 intent
         );
+
+        loadUiForIntent(intent);
 
         handleAutomationIntent(
                 intent
@@ -286,6 +338,7 @@ public class MainActivity
                             commandView.updateExecutionMonitor(
                                     executionControlCenter.getMonitor()
                             );
+                            publishUiSnapshot();
                         });
                     }
 
@@ -313,6 +366,7 @@ public class MainActivity
                                                 == com.omepikya.commandcenter.execution.ExecutionStatus.CANCELLED
                                 );
                             }
+                            publishUiSnapshot();
                         });
                     }
                 }
@@ -340,8 +394,56 @@ public class MainActivity
                 )
         );
 
+        // The legacy CommandView remains instantiated as a compatibility adapter
+        // for the existing Java command engine. Its visible replacement is Astryx.
+        commandView.getView().setVisibility(View.GONE);
         root.addView(
                 commandView.getView(),
+                new LinearLayout.LayoutParams(0, 0)
+        );
+
+        webViewAssetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler(
+                        "/assets/",
+                        new WebViewAssetLoader.AssetsPathHandler(this)
+                )
+                .build();
+
+        commandWebView = new WebView(this);
+        commandWebView.setBackgroundColor(0xFF0B0D11);
+        WebSettings webSettings = commandWebView.getSettings();
+        webSettings.setJavaScriptEnabled(true);
+        webSettings.setDomStorageEnabled(true);
+        webSettings.setAllowFileAccess(false);
+        webSettings.setAllowContentAccess(false);
+        webSettings.setSupportZoom(false);
+        webSettings.setDisplayZoomControls(false);
+        webSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+
+        commandWebView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(
+                    WebView view,
+                    WebResourceRequest request
+            ) {
+                return webViewAssetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view,
+                    WebResourceRequest request
+            ) {
+                Uri uri = request.getUrl();
+                boolean localAsset = "https".equals(uri.getScheme())
+                        && "appassets.androidplatform.net".equals(uri.getHost());
+                return !localAsset;
+            }
+        });
+        commandWebView.addJavascriptInterface(new AndroidBridge(), "OmepikyaAndroid");
+
+        root.addView(
+                commandWebView,
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         0,
@@ -352,6 +454,8 @@ public class MainActivity
         setContentView(
                 root
         );
+
+        loadUiForIntent(getIntent());
 
         proactiveAssistant.setListener(
                 suggestion -> {
@@ -427,6 +531,12 @@ public class MainActivity
 
         super.onResume();
 
+        if (commandWebView != null) {
+            commandWebView.onResume();
+        }
+
+        FocusModeController.applyPendingIfGranted(this);
+
         /*
          * Restore scheduled alarms.
          */
@@ -451,6 +561,738 @@ public class MainActivity
             );
 
             proactiveAssistant.check();
+        }
+
+        publishUiSnapshot();
+    }
+
+    private void navigateAstryxTo(String screen) {
+        if (screen == null) return;
+        boolean allowed = "home".equals(screen)
+                || "command".equals(screen)
+                || "screenTime".equals(screen)
+                || "focus".equals(screen)
+                || "focusTimer".equals(screen)
+                || "focusSchedule".equals(screen)
+                || "history".equals(screen)
+                || "automations".equals(screen)
+                || "help".equals(screen)
+                || "proactiveSettings".equals(screen)
+                || "tiny".equals(screen)
+                || "activity".equals(screen);
+        if (!allowed) return;
+
+        WebView view = commandWebView;
+        if (view == null) return;
+        String script = "window.omepikyaUi && window.omepikyaUi.navigateTo('"
+                + screen + "');";
+        view.post(() -> {
+            if (commandWebView != null) {
+                commandWebView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    private JSONObject createUiSnapshot() {
+        JSONObject snapshot = new JSONObject();
+        try {
+            ExecutionMonitor monitor = executionControlCenter == null
+                    ? null
+                    : executionControlCenter.getMonitor();
+            ExecutionResult lastResult = commandBrain == null
+                    ? null
+                    : commandBrain.getLastExecutionResult();
+
+            snapshot.put("brainReady", commandBrain != null);
+            snapshot.put("routerReady", commandBrain != null);
+            snapshot.put("bridgeReady", true);
+            snapshot.put("voiceAvailable", voiceEngine != null);
+            snapshot.put("automationReady", automationCore != null);
+            snapshot.put("executionActive",
+                    executionControlCenter != null && executionControlCenter.isActive());
+            snapshot.put("awaitingConfirmation",
+                    commandBrain != null && commandBrain.isAwaitingConfirmation());
+            snapshot.put("executionState",
+                    monitor == null ? "IDLE" : safeUiText(monitor.getState()));
+            snapshot.put("lastCommand",
+                    monitor != null && !safeUiText(monitor.getCommand()).isEmpty()
+                            ? safeUiText(monitor.getCommand())
+                            : safeUiText(lastSubmittedCommand));
+            snapshot.put("currentStep",
+                    monitor == null ? "" : safeUiText(monitor.getCurrentStep()));
+
+            String monitorMessage = monitor == null ? "" : safeUiText(monitor.getLastMessage());
+            String resultMessage = lastResult == null ? "" : safeUiText(lastResult.getMessage());
+            snapshot.put("lastMessage",
+                    !monitorMessage.isEmpty()
+                            ? monitorMessage
+                            : (!resultMessage.isEmpty() ? resultMessage : "Waiting for a command."));
+            snapshot.put("lastResult", resultMessage);
+            snapshot.put("lastResultSuccess",
+                    lastResult == null ? JSONObject.NULL : lastResult.isSuccess());
+            snapshot.put("focus", FocusModeController.snapshot(this));
+            snapshot.put("focusTools", FocusToolsController.snapshot(this));
+            snapshot.put("proactiveSettings", createProactiveSettingsSnapshot());
+        } catch (Exception ignored) {
+            // Return the fields collected so far; the Web UI remains usable.
+        }
+        return snapshot;
+    }
+
+    private String safeUiText(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private void publishUiSnapshot() {
+        WebView view = commandWebView;
+        if (view == null) {
+            return;
+        }
+
+        String payload = createUiSnapshot().toString();
+        String script = "window.omepikyaUi && window.omepikyaUi.handleNativeEvent("
+                + payload + ");";
+        view.post(() -> {
+            if (commandWebView != null) {
+                commandWebView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    /**
+     * Deliberately narrow JavaScript bridge. The UI can call existing app
+     * features, but cannot create arbitrary Intents or invoke reflection.
+     */
+    public final class AndroidBridge {
+
+        @JavascriptInterface
+        public String getSnapshot() {
+            return createUiSnapshot().toString();
+        }
+
+        @JavascriptInterface
+        public void executeCommand(String command) {
+            runOnUiThread(() -> {
+                lastCommandCameFromVoice = false;
+                waitingForVoiceConfirmation = false;
+                if (commandView != null) {
+                    commandView.setCommand(command);
+                }
+                onExecuteCommand(command);
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void planCommand(String command) {
+            runOnUiThread(() -> {
+                if (commandView != null) {
+                    commandView.setCommand(command);
+                }
+                onPlanRequested(command);
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void startVoice() {
+            runOnUiThread(() -> onVoiceRequested());
+        }
+
+        @JavascriptInterface
+        public void cancelExecution() {
+            runOnUiThread(() -> onCancelExecution());
+        }
+
+        @JavascriptInterface
+        public void confirmPendingCommand(boolean accepted) {
+            runOnUiThread(() -> {
+                if (commandBrain == null || !commandBrain.isAwaitingConfirmation()) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "There is no pending confirmation.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                    publishUiSnapshot();
+                    return;
+                }
+                if (accepted) {
+                    onConfirmationAccepted();
+                } else {
+                    onConfirmationRejected();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void openTinyChat() {
+            runOnUiThread(() -> onTinyChatRequested());
+        }
+
+        @JavascriptInterface
+        public String getTinyConfig() {
+            return tinyChatService == null
+                    ? "{}"
+                    : tinyChatService.getConfigSnapshot().toString();
+        }
+
+        @JavascriptInterface
+        public String saveTinyConfig(String endpoint, String token) {
+            return tinyChatService == null
+                    ? "{}"
+                    : tinyChatService.saveConfig(endpoint, token).toString();
+        }
+
+        @JavascriptInterface
+        public void sendTinyMessage(String message, String sessionId, String requestId) {
+            TinyChatService service = tinyChatService;
+            if (service == null) {
+                publishTinyResponse(requestId, "Tiny chat is unavailable.", sessionId,
+                        "Tiny service unavailable", false);
+                return;
+            }
+            service.send(message, sessionId, requestId,
+                    (id, reply, nextSession, status, connected) ->
+                            publishTinyResponse(id, reply, nextSession, status, connected));
+        }
+
+        @JavascriptInterface
+        public void startTinyDictation() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                intent.putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                        RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                );
+                intent.putExtra(
+                        RecognizerIntent.EXTRA_LANGUAGE,
+                        Locale.getDefault().toLanguageTag()
+                );
+                intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to Tiny");
+                try {
+                    startActivityForResult(intent, TINY_SPEECH_REQUEST_CODE);
+                } catch (Exception e) {
+                    publishTinyDictationError("Speech recognition is unavailable on this device.");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openScreenTime() {
+            runOnUiThread(() -> onScreenTimeRequested());
+        }
+
+        @JavascriptInterface
+        public String getScreenTimeSnapshot() {
+            return ScreenTimeDataProvider.snapshot(MainActivity.this).toString();
+        }
+
+        @JavascriptInterface
+        public void openUsageAccessSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                } catch (Exception e) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Open Android Settings → Special app access → Usage access.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String getFocusSnapshot() {
+            return FocusModeController.snapshot(MainActivity.this).toString();
+        }
+
+        @JavascriptInterface
+        public void setFocusMode(String modeId) {
+            runOnUiThread(() -> {
+                boolean applied = FocusModeController.activate(MainActivity.this, modeId);
+                if (!applied && !FocusModeController.hasAccess(MainActivity.this)) {
+                    openNotificationPolicySettings();
+                } else if (!applied) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Android did not allow the focus mode change.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void turnOffFocusMode() {
+            runOnUiThread(() -> {
+                if (!FocusModeController.hasAccess(MainActivity.this)) {
+                    openNotificationPolicySettings();
+                    return;
+                }
+                if (!FocusModeController.deactivate(MainActivity.this)) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Android did not allow this change.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void openFocusAccessSettings() {
+            runOnUiThread(() -> openNotificationPolicySettings());
+        }
+
+        @JavascriptInterface
+        public void openFocusModes() {
+            runOnUiThread(() -> onFocusRequested());
+        }
+
+        @JavascriptInterface
+        public void openFocusTimer() {
+            runOnUiThread(() -> navigateAstryxTo("focusTimer"));
+        }
+
+        @JavascriptInterface
+        public void openFocusSchedule() {
+            runOnUiThread(() -> navigateAstryxTo("focusSchedule"));
+        }
+
+        @JavascriptInterface
+        public String getFocusToolsSnapshot() {
+            return FocusToolsController.snapshot(MainActivity.this).toString();
+        }
+
+        @JavascriptInterface
+        public void startFocusSession(int durationMinutes) {
+            runOnUiThread(() -> requestOrStartFocusSession(durationMinutes));
+        }
+
+        @JavascriptInterface
+        public void pauseFocusSession() {
+            runOnUiThread(() -> {
+                if (!FocusToolsController.pauseSession(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this,
+                            "There is no running focus session to pause.",
+                            Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void resumeFocusSession() {
+            runOnUiThread(() -> {
+                if (!FocusToolsController.resumeSession(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this,
+                            "There is no paused focus session to resume.",
+                            Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void finishFocusSession() {
+            runOnUiThread(() -> {
+                if (!FocusToolsController.finishSession(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this,
+                            "There is no focus session to finish.",
+                            Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void saveFocusSchedule(
+                int daysMask,
+                int hour,
+                int minute,
+                int durationMinutes
+        ) {
+            runOnUiThread(() -> requestOrSaveFocusSchedule(
+                    daysMask, hour, minute, durationMinutes
+            ));
+        }
+
+        @JavascriptInterface
+        public void disableFocusSchedule() {
+            runOnUiThread(() -> {
+                FocusToolsController.disableSchedule(MainActivity.this);
+                Toast.makeText(MainActivity.this,
+                        "Weekly focus schedule turned off.",
+                        Toast.LENGTH_SHORT).show();
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public String getHistorySnapshot() {
+            return CommandDataProvider.historySnapshot(commandBrain).toString();
+        }
+
+        @JavascriptInterface
+        public void clearCommandHistory() {
+            runOnUiThread(() -> {
+                if (commandBrain != null && commandBrain.getExecutionHistory() != null) {
+                    commandBrain.getExecutionHistory().clear();
+                    Toast.makeText(MainActivity.this, "Command history cleared.", Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public String getAutomationSnapshot() {
+            return CommandDataProvider.automationSnapshot(automationCore).toString();
+        }
+
+        @JavascriptInterface
+        public String getProactiveSettingsSnapshot() {
+            return createProactiveSettingsSnapshot().toString();
+        }
+
+        @JavascriptInterface
+        public void setProactiveSetting(String key, boolean enabled) {
+            runOnUiThread(() -> {
+                ProactiveSettings settings = new ProactiveSettings(MainActivity.this);
+                if ("enabled".equals(key)) {
+                    settings.setEnabled(enabled);
+                } else if ("behavior".equals(key)) {
+                    settings.setBehaviorSuggestionsEnabled(enabled);
+                } else if ("context".equals(key)) {
+                    settings.setContextSuggestionsEnabled(enabled);
+                } else if ("automation".equals(key)) {
+                    settings.setAutomationSuggestionsEnabled(enabled);
+                } else if ("confirmSensitive".equals(key)) {
+                    settings.setConfirmSensitiveActions(enabled);
+                } else {
+                    Toast.makeText(MainActivity.this,
+                            "Unknown Proactive Intelligence setting.",
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void resetProactiveSettings() {
+            runOnUiThread(() -> {
+                new ProactiveSettings(MainActivity.this).resetDefaults();
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void createAutomation(String name, String command, long triggerTime) {
+            runOnUiThread(() -> {
+                if (command == null || command.trim().isEmpty() || command.length() > 2000) {
+                    Toast.makeText(MainActivity.this,
+                            "Enter a command with fewer than 2,000 characters.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String id = automationCore == null
+                        ? null
+                        : automationCore.createTask(name, command, triggerTime);
+                if (id == null) {
+                    Toast.makeText(MainActivity.this,
+                            "Couldn't schedule this automation. Choose a future time and check Android alarm settings.",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(MainActivity.this, "Automation scheduled.", Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void cancelAutomation(String taskId) {
+            runOnUiThread(() -> {
+                boolean cancelled = automationCore != null
+                        && automationCore.cancelTask(taskId);
+                Toast.makeText(
+                        MainActivity.this,
+                        cancelled ? "Automation cancelled." : "Couldn't cancel that automation.",
+                        Toast.LENGTH_SHORT
+                ).show();
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void openHistory() {
+            runOnUiThread(() -> onHistoryRequested());
+        }
+
+        @JavascriptInterface
+        public void openAutomations() {
+            runOnUiThread(() -> onAutomationsRequested());
+        }
+
+        @JavascriptInterface
+        public void openHelp() {
+            runOnUiThread(() -> onHelpRequested());
+        }
+
+        @JavascriptInterface
+        public void openProactiveSettings() {
+            runOnUiThread(() -> navigateAstryxTo("proactiveSettings"));
+        }
+
+        @JavascriptInterface
+        public void openPhoneSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                } catch (Exception e) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Unable to open Android Settings.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                }
+            });
+        }
+    }
+
+    @Override
+    protected void onActivityResult(
+            int requestCode,
+            int resultCode,
+            Intent data
+    ) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != TINY_SPEECH_REQUEST_CODE || resultCode != RESULT_OK || data == null) {
+            return;
+        }
+
+        ArrayList<String> results = data.getStringArrayListExtra(
+                RecognizerIntent.EXTRA_RESULTS
+        );
+        if (results != null && !results.isEmpty()) {
+            publishTinyDictation(results.get(0));
+        }
+    }
+
+    private void publishTinyDictation(String transcript) {
+        JSONObject event = new JSONObject();
+        try {
+            event.put("tinyDictation", transcript == null ? "" : transcript);
+        } catch (Exception ignored) {
+            return;
+        }
+        publishTinyEvent(event);
+    }
+
+    private void publishTinyDictationError(String message) {
+        JSONObject event = new JSONObject();
+        try {
+            event.put("tinyDictationError", message);
+        } catch (Exception ignored) {
+            return;
+        }
+        publishTinyEvent(event);
+    }
+
+    private void publishTinyEvent(JSONObject event) {
+        WebView view = commandWebView;
+        if (view == null) return;
+        String script = "window.omepikyaUi && window.omepikyaUi.handleNativeEvent("
+                + event.toString() + ");";
+        view.post(() -> {
+            if (commandWebView != null) {
+                commandWebView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    private void publishTinyResponse(
+            String requestId,
+            String reply,
+            String sessionId,
+            String status,
+            boolean connected
+    ) {
+        JSONObject event = new JSONObject();
+        try {
+            event.put("tinyReply", reply == null ? "" : reply);
+            event.put("tinyRequestId", requestId == null ? "" : requestId);
+            event.put("tinySessionId", sessionId == null ? "" : sessionId);
+            event.put("tinyStatus", status == null ? "" : status);
+            event.put("tinyConnected", connected);
+        } catch (Exception ignored) {
+            return;
+        }
+
+        WebView view = commandWebView;
+        if (view == null) return;
+        String script = "window.omepikyaUi && window.omepikyaUi.handleNativeEvent("
+                + event.toString() + ");";
+        view.post(() -> {
+            if (commandWebView != null) {
+                commandWebView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    private JSONObject createProactiveSettingsSnapshot() {
+        JSONObject result = new JSONObject();
+        try {
+            ProactiveSettings settings = new ProactiveSettings(this);
+            result.put("enabled", settings.isEnabled());
+            result.put("behavior", settings.isBehaviorSuggestionsEnabled());
+            result.put("context", settings.isContextSuggestionsEnabled());
+            result.put("automation", settings.isAutomationSuggestionsEnabled());
+            result.put("confirmSensitive", settings.shouldConfirmSensitiveActions());
+            result.put("cooldownMillis", settings.getCooldown());
+        } catch (Exception ignored) {
+            // An empty snapshot keeps the rest of the UI available.
+        }
+        return result;
+    }
+
+    private void loadUiForIntent(Intent intent) {
+        if (commandWebView == null) return;
+        String screen = intent == null ? "" : intent.getStringExtra(EXTRA_INITIAL_VIEW);
+        if (screen == null) screen = "";
+
+        boolean allowed = "home".equals(screen)
+                || "command".equals(screen)
+                || "screenTime".equals(screen)
+                || "focus".equals(screen)
+                || "focusTimer".equals(screen)
+                || "focusSchedule".equals(screen)
+                || "history".equals(screen)
+                || "automations".equals(screen)
+                || "help".equals(screen)
+                || "proactiveSettings".equals(screen)
+                || "tiny".equals(screen)
+                || "activity".equals(screen);
+
+        String url = "https://appassets.androidplatform.net/assets/astryx-ui/index.html";
+        if (allowed) {
+            url += "?screen=" + Uri.encode(screen);
+        }
+        commandWebView.loadUrl(url);
+    }
+
+    private void requestOrStartFocusSession(int durationMinutes) {
+        if (!FocusSessionFormatter.isAllowedDuration(durationMinutes)) {
+            Toast.makeText(this, "Choose a focus duration from 1 to 180 minutes.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingFocusStartMinutes = durationMinutes;
+            pendingScheduleDaysMask = -1;
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    FOCUS_NOTIFICATIONS_REQUEST_CODE
+            );
+            return;
+        }
+
+        startFocusSessionNow(durationMinutes, true);
+    }
+
+    private void startFocusSessionNow(int durationMinutes, boolean notificationsAllowed) {
+        boolean started = FocusToolsController.startSession(this, durationMinutes);
+        if (!started) {
+            Toast.makeText(
+                    this,
+                    "A focus session may already be running, or the timer could not start.",
+                    Toast.LENGTH_LONG
+            ).show();
+        } else if (!notificationsAllowed) {
+            Toast.makeText(
+                    this,
+                    "Focus is running, but Android may hide the completion notification.",
+                    Toast.LENGTH_LONG
+            ).show();
+        } else {
+            Toast.makeText(this, "Focus session started.", Toast.LENGTH_SHORT).show();
+        }
+        publishUiSnapshot();
+    }
+
+    private void requestOrSaveFocusSchedule(
+            int daysMask,
+            int hour,
+            int minute,
+            int durationMinutes
+    ) {
+        if (!FocusScheduleCalculator.isValid(daysMask, hour, minute, durationMinutes)) {
+            Toast.makeText(
+                    this,
+                    "Choose at least one day and a valid time and duration.",
+                    Toast.LENGTH_LONG
+            ).show();
+            return;
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingFocusStartMinutes = -1;
+            pendingScheduleDaysMask = daysMask;
+            pendingScheduleHour = hour;
+            pendingScheduleMinute = minute;
+            pendingScheduleDurationMinutes = durationMinutes;
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    FOCUS_NOTIFICATIONS_REQUEST_CODE
+            );
+            return;
+        }
+
+        saveFocusScheduleNow(daysMask, hour, minute, durationMinutes, true);
+    }
+
+    private void saveFocusScheduleNow(
+            int daysMask,
+            int hour,
+            int minute,
+            int durationMinutes,
+            boolean notificationsAllowed
+    ) {
+        boolean saved = FocusToolsController.saveSchedule(
+                this, daysMask, hour, minute, durationMinutes
+        );
+        if (!saved) {
+            Toast.makeText(this, "Couldn't save the weekly focus schedule.",
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(
+                    this,
+                    notificationsAllowed
+                            ? "Weekly focus schedule saved."
+                            : "Schedule saved. Android may hide completion notifications.",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+        publishUiSnapshot();
+    }
+
+    private void openNotificationPolicySettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+        } catch (Exception e) {
+            Toast.makeText(
+                    this,
+                    "Open Android Settings → Special app access → Do Not Disturb access.",
+                    Toast.LENGTH_LONG
+            ).show();
         }
     }
 
@@ -522,7 +1364,7 @@ public class MainActivity
 
     @Override
     public void onTinyChatRequested() {
-        startActivity(new Intent(this, TinyChatActivity.class));
+        navigateAstryxTo("tiny");
     }
 
     @Override
@@ -1214,16 +2056,7 @@ public class MainActivity
 
     @Override
     public void onProactiveSettingsRequested() {
-
-        Intent intent =
-                new Intent(
-                        this,
-                        ProactiveSettingsActivity.class
-                );
-
-        startActivity(
-                intent
-        );
+        navigateAstryxTo("proactiveSettings");
     }
 
     private void showSafetyConfirmation(
@@ -1398,20 +2231,27 @@ public class MainActivity
 
     @Override
     public void onHistoryRequested() {
-
-        showExecutionHistory();
+        navigateAstryxTo("history");
     }
 
     @Override
     public void onAutomationsRequested() {
-
-        showAutomations();
+        navigateAstryxTo("automations");
     }
 
     @Override
     public void onHelpRequested() {
+        navigateAstryxTo("help");
+    }
 
-        openHelp();
+    @Override
+    public void onScreenTimeRequested() {
+        navigateAstryxTo("screenTime");
+    }
+
+    @Override
+    public void onFocusRequested() {
+        navigateAstryxTo("focus");
     }
 
     private void showExecutionHistory() {
@@ -1959,6 +2799,27 @@ public class MainActivity
             return;
         }
 
+        if (requestCode == FOCUS_NOTIFICATIONS_REQUEST_CODE) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (pendingFocusStartMinutes > 0) {
+                int minutes = pendingFocusStartMinutes;
+                pendingFocusStartMinutes = -1;
+                startFocusSessionNow(minutes, granted);
+            } else if (pendingScheduleDaysMask >= 0) {
+                int days = pendingScheduleDaysMask;
+                int hour = pendingScheduleHour;
+                int minute = pendingScheduleMinute;
+                int duration = pendingScheduleDurationMinutes;
+                pendingScheduleDaysMask = -1;
+                pendingScheduleHour = -1;
+                pendingScheduleMinute = -1;
+                pendingScheduleDurationMinutes = -1;
+                saveFocusScheduleNow(days, hour, minute, duration, granted);
+            }
+            return;
+        }
+
         if (requestCode
                 == CONTACTS_REQUEST_CODE) {
 
@@ -2044,6 +2905,14 @@ public class MainActivity
     }
 
     @Override
+    protected void onPause() {
+        if (commandWebView != null) {
+            commandWebView.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
 
         /*
@@ -2074,6 +2943,23 @@ public class MainActivity
             voiceEngine =
                     null;
         }
+
+        if (tinyChatService != null) {
+            tinyChatService.shutdown();
+            tinyChatService = null;
+        }
+
+        if (commandWebView != null) {
+            commandWebView.removeJavascriptInterface("OmepikyaAndroid");
+            commandWebView.stopLoading();
+            if (commandWebView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) commandWebView.getParent()).removeView(commandWebView);
+            }
+            commandWebView.setWebViewClient(null);
+            commandWebView.destroy();
+            commandWebView = null;
+        }
+        webViewAssetLoader = null;
 
         super.onDestroy();
     }

@@ -18,13 +18,28 @@
     <!-- Android 13+ notification permission -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- User-granted access for Android Do Not Disturb interruption filters. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
     <!-- Exact alarms when the platform requires special access -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
-    <!-- Android 11+ package visibility for speech recognition services. -->
+    <!-- Usage summaries are available only after the user enables Usage Access in Android Settings. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+
+    <!-- Declare the app as a possible home-screen provider without requiring that feature. -->
+    <uses-feature
+        android:name="android.software.home_screen"
+        android:required="false" />
+
+    <!-- Android 11+ package visibility for speech services and launchable apps. -->
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
 
@@ -36,6 +51,21 @@
         android:supportsRtl="true"
         android:fullBackupContent="@xml/backup_rules"
         android:theme="@style/AppTheme">
+
+        <!-- Focus alarms are internal; the system may also invoke this receiver after boot. -->
+        <receiver
+            android:name=".launcher.FocusSessionReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="com.omepikya.commandcenter.FOCUS_SCHEDULE_START" />
+            </intent-filter>
+        </receiver>
 
         <!-- Scheduled automation receiver is internal and is invoked through an explicit PendingIntent. -->
         <receiver
@@ -69,6 +99,7 @@
             android:name=".ProactiveSettingsActivity"
             android:exported="false" />
 
+        <!-- Keep the command assistant as the normal app icon entry point. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -77,6 +108,41 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- Separate Android Home role: selecting this does not replace the command assistant. -->
+        <activity
+            android:name=".launcher.FocusSessionActivity"
+            android:exported="false"
+            android:theme="@style/LauncherTheme" />
+
+        <activity
+            android:name=".launcher.FocusScheduleActivity"
+            android:exported="false"
+            android:theme="@style/LauncherTheme" />
+
+        <activity
+            android:name=".launcher.FocusModeActivity"
+            android:exported="false"
+            android:theme="@style/LauncherTheme" />
+
+        <activity
+            android:name=".launcher.ScreenTimeActivity"
+            android:exported="false"
+            android:theme="@style/LauncherTheme" />
+
+        <activity
+            android:name=".launcher.LauncherActivity"
+            android:exported="true"
+            android:label="Omepikya Home"
+            android:theme="@style/LauncherTheme">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
         </activity>

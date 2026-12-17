@@ -31,6 +31,8 @@ public class CommandView {
         void onHistoryRequested();
         void onAutomationsRequested();
         void onHelpRequested();
+        void onScreenTimeRequested();
+        void onFocusRequested();
         void onCancelExecution();
         void onPlanRequested(String command);
         void onExecutionDetailsRequested();
@@ -104,6 +106,7 @@ public class CommandView {
         root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(18), dp(20), dp(24));
+        root.setBackgroundColor(0xFF0B0D11);
 
         scrollView.addView(
                 root,
@@ -111,20 +114,30 @@ public class CommandView {
                         ScrollView.LayoutParams.MATCH_PARENT,
                         ScrollView.LayoutParams.WRAP_CONTENT));
 
-        TextView title = textView(
-                "Omepikya Command Center",
-                27,
-                0xFF4F4F4F,
+        TextView brand = textView(
+                "OMEPIKYA  /  COMMAND CENTER",
+                11,
+                0xFFB8C7FF,
                 Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title, matchWrap());
+        brand.setLetterSpacing(0.12f);
+        root.addView(brand, matchWrap());
+
+        TextView title = textView(
+                "What do you want to do?",
+                25,
+                0xFFF3F4F8,
+                Typeface.BOLD);
+        title.setGravity(Gravity.START);
+        LinearLayout.LayoutParams titleParams = matchWrap();
+        titleParams.topMargin = dp(18);
+        root.addView(title, titleParams);
 
         TextView subtitle = textView(
-                "Your command interface for Android",
-                14,
-                0xFF777777,
+                "Your phone, thoughtfully under control.",
+                13,
+                0xFFA0A6B3,
                 Typeface.NORMAL);
-        subtitle.setGravity(Gravity.CENTER);
+        subtitle.setGravity(Gravity.START);
         LinearLayout.LayoutParams subtitleParams = matchWrap();
         subtitleParams.topMargin = dp(4);
         subtitleParams.bottomMargin = dp(16);
@@ -133,15 +146,18 @@ public class CommandView {
         TextView commandLabel = textView(
                 "COMMAND",
                 12,
-                0xFF777777,
+                0xFFA0A6B3,
                 Typeface.BOLD);
         root.addView(commandLabel, matchWrap());
 
         commandInput = new EditText(context);
         commandInput.setHint("Type a command...");
         commandInput.setSingleLine(true);
-        commandInput.setTextSize(18);
-        commandInput.setPadding(dp(2), dp(6), dp(2), dp(6));
+        commandInput.setTextSize(17);
+        commandInput.setTextColor(0xFFF3F4F8);
+        commandInput.setHintTextColor(0xFF7F8795);
+        commandInput.setPadding(dp(14), dp(9), dp(14), dp(9));
+        commandInput.setBackground(roundBackground(0xFF171B23, dp(14)));
         root.addView(commandInput, matchWrap());
 
         LinearLayout buttonRow = new LinearLayout(context);
@@ -181,7 +197,7 @@ public class CommandView {
         TextView quickLabel = textView(
                 "QUICK COMMANDS  →",
                 12,
-                0xFF777777,
+                0xFFA0A6B3,
                 Typeface.BOLD);
         LinearLayout.LayoutParams quickLabelParams = matchWrap();
         quickLabelParams.topMargin = dp(16);
@@ -252,12 +268,12 @@ public class CommandView {
         consoleContainer.setOrientation(LinearLayout.VERTICAL);
         consoleContainer.setPadding(dp(14), dp(12), dp(14), dp(12));
         consoleContainer.setBackground(
-                roundBackground(0xFFF2F3F3, dp(10)));
+                roundBackground(0xFF171B23, dp(10)));
 
         executionStateText = textView(
                 "READY",
                 12,
-                0xFF16834B,
+                0xFF91D8B3,
                 Typeface.BOLD);
         consoleContainer.addView(
                 executionStateText,
@@ -266,7 +282,7 @@ public class CommandView {
         executionMetaText = textView(
                 "Waiting for a command.",
                 12,
-                0xFF777777,
+                0xFFA0A6B3,
                 Typeface.NORMAL);
         LinearLayout.LayoutParams metaParams = matchWrap();
         metaParams.topMargin = dp(3);
@@ -277,7 +293,7 @@ public class CommandView {
         interpretationText = textView(
                 "UNDERSTANDING\nWaiting for command.",
                 12,
-                0xFF555555,
+                0xFFB5BBC7,
                 Typeface.NORMAL);
         interpretationText.setPadding(0, dp(8), 0, 0);
         consoleContainer.addView(
@@ -287,7 +303,7 @@ public class CommandView {
         progressText = textView(
                 "Progress: idle",
                 12,
-                0xFF555555,
+                0xFFB5BBC7,
                 Typeface.NORMAL);
         LinearLayout.LayoutParams progressTextParams = matchWrap();
         progressTextParams.topMargin = dp(6);
@@ -303,10 +319,10 @@ public class CommandView {
             TextView segment = textView(
                     " ",
                     1,
-                    0xFFD5D8DC,
+                    0xFF343A46,
                     Typeface.NORMAL);
             segment.setBackground(
-                    roundBackground(0xFFD5D8DC, dp(3)));
+                    roundBackground(0xFF343A46, dp(3)));
             LinearLayout.LayoutParams segmentParams =
                     new LinearLayout.LayoutParams(
                             0,
@@ -327,7 +343,7 @@ public class CommandView {
         consoleText = textView(
                 "No activity yet.",
                 14,
-                0xFF555555,
+                0xFFB5BBC7,
                 Typeface.NORMAL);
         consoleText.setGravity(Gravity.START);
         consoleText.setLineSpacing(0, 1.15f);
@@ -352,7 +368,7 @@ public class CommandView {
         resultText = textView(
                 "Ready.",
                 15,
-                0xFF333333,
+                0xFFE7EAF1,
                 Typeface.BOLD);
         resultText.setPadding(0, dp(10), 0, 0);
         consoleContainer.addView(
@@ -450,7 +466,7 @@ public class CommandView {
         TextView activityLabel = textView(
                 "ACTIVITY",
                 12,
-                0xFF777777,
+                0xFFA0A6B3,
                 Typeface.BOLD);
         LinearLayout.LayoutParams activityLabelParams = matchWrap();
         activityLabelParams.topMargin = dp(16);
@@ -475,6 +491,35 @@ public class CommandView {
         helpButton.setText("HELP & COMMANDS");
         helpButton.setAllCaps(false);
         root.addView(helpButton, matchWrap());
+
+        TextView wellbeingLabel = textView(
+                "DIGITAL WELLBEING",
+                11,
+                0xFFA0A6B3,
+                Typeface.BOLD);
+        wellbeingLabel.setLetterSpacing(0.12f);
+        LinearLayout.LayoutParams wellbeingLabelParams = matchWrap();
+        wellbeingLabelParams.topMargin = dp(22);
+        root.addView(wellbeingLabel, wellbeingLabelParams);
+
+        LinearLayout wellbeingRow = new LinearLayout(context);
+        wellbeingRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button screenTimeButton = new Button(context);
+        screenTimeButton.setText("SCREEN TIME");
+        Button focusButton = new Button(context);
+        focusButton.setText("FOCUS MODES");
+        wellbeingRow.addView(screenTimeButton, weightedButtonParams());
+        wellbeingRow.addView(focusButton, weightedButtonParams());
+        LinearLayout.LayoutParams wellbeingRowParams = matchWrap();
+        wellbeingRowParams.topMargin = dp(8);
+        root.addView(wellbeingRow, wellbeingRowParams);
+
+        screenTimeButton.setOnClickListener(v -> {
+            if (listener != null) listener.onScreenTimeRequested();
+        });
+        focusButton.setOnClickListener(v -> {
+            if (listener != null) listener.onFocusRequested();
+        });
 
         executeButton.setOnClickListener(v -> executeCommand());
 
@@ -512,6 +557,43 @@ public class CommandView {
                 listener.onHelpRequested();
             }
         });
+
+        applyButtonStyles(root);
+    }
+
+    private void applyButtonStyles(View view) {
+        if (view instanceof Button) {
+            Button button = (Button) view;
+            String label = button.getText() == null
+                    ? ""
+                    : button.getText().toString().trim().toUpperCase(Locale.ROOT);
+            boolean primary = "EXECUTE".equals(label)
+                    || "CONFIRM".equals(label)
+                    || "ACCEPT".equals(label);
+            button.setAllCaps(false);
+            button.setTextSize(12);
+            button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            button.setTextColor(primary ? 0xFF11141B : 0xFFE9ECF3);
+            button.setBackground(roundBackground(
+                    primary ? 0xFFB8C7FF : 0xFF252A34,
+                    dp(13)
+            ));
+            button.setMinHeight(dp(44));
+            button.setPadding(dp(12), dp(8), dp(12), dp(8));
+        }
+
+        if (view instanceof EditText) {
+            EditText input = (EditText) view;
+            input.setTextColor(0xFFF3F4F8);
+            input.setHintTextColor(0xFF7F8795);
+        }
+
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                applyButtonStyles(group.getChildAt(i));
+            }
+        }
     }
 
     private void buildProactiveSuggestionCard() {
@@ -520,20 +602,20 @@ public class CommandView {
         proactiveCard.setOrientation(LinearLayout.VERTICAL);
         proactiveCard.setPadding(dp(14), dp(10), dp(14), dp(10));
         proactiveCard.setBackground(
-                roundBackground(0xFFF2F3F3, dp(10)));
+                roundBackground(0xFF171B23, dp(10)));
         proactiveCard.setVisibility(View.GONE);
 
         TextView header = textView(
                 "OMEPIKYA SUGGESTION",
                 12,
-                0xFF777777,
+                0xFFA0A6B3,
                 Typeface.BOLD);
         proactiveCard.addView(header, matchWrap());
 
         proactiveMessage = textView(
                 "",
                 15,
-                0xFF333333,
+                0xFFE7EAF1,
                 Typeface.BOLD);
         LinearLayout.LayoutParams messageParams = matchWrap();
         messageParams.topMargin = dp(4);
@@ -542,7 +624,7 @@ public class CommandView {
         proactiveMeta = textView(
                 "",
                 12,
-                0xFF777777,
+                0xFFA0A6B3,
                 Typeface.NORMAL);
         LinearLayout.LayoutParams metaParams = matchWrap();
         metaParams.topMargin = dp(3);
@@ -643,13 +725,13 @@ public class CommandView {
         TextView title = textView(
                 label,
                 12,
-                0xFF777777,
+                0xFFA0A6B3,
                 Typeface.BOLD);
 
         TextView icon = textView(
                 arrow,
                 16,
-                0xFF555555,
+                0xFFB5BBC7,
                 Typeface.BOLD);
         icon.setGravity(Gravity.END);
 
@@ -712,18 +794,18 @@ public class CommandView {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(12), dp(8), dp(12), dp(8));
-        row.setBackground(roundBackground(0xFFF7F7F7, dp(8)));
+        row.setBackground(roundBackground(0xFF191D25, dp(8)));
 
         TextView name = textView(
                 label,
                 14,
-                0xFF444444,
+                0xFFDCE0E8,
                 Typeface.NORMAL);
 
         TextView value = textView(
                 status,
                 12,
-                0xFF16834B,
+                0xFF91D8B3,
                 Typeface.BOLD);
         value.setGravity(Gravity.END);
 
@@ -894,8 +976,8 @@ public class CommandView {
             segment.setBackground(
                     roundBackground(
                             on
-                                    ? 0xFF16834B
-                                    : 0xFFD5D8DC,
+                                    ? 0xFF91D8B3
+                                    : 0xFF343A46,
                             dp(3)));
         }
     }
@@ -934,10 +1016,10 @@ public class CommandView {
         executionStateText.setText(state);
         executionStateText.setTextColor(
                 cancelled
-                        ? 0xFF9A6700
+                        ? 0xFFF3C97A
                         : (success
-                        ? 0xFF16834B
-                        : 0xFFB3261E));
+                        ? 0xFF91D8B3
+                        : 0xFFFF8E8E));
     }
 
     public void addExecutionEvent(ExecutionEvent event) {
@@ -980,15 +1062,15 @@ public class CommandView {
                         + safe(event.getMessage()));
 
         if ("SUCCESS".equals(state)) {
-            executionStateText.setTextColor(0xFF16834B);
+            executionStateText.setTextColor(0xFF91D8B3);
         } else if ("FAILED".equals(state)
                 || "CANCELLED".equals(state)
                 || "TIMEOUT".equals(state)) {
-            executionStateText.setTextColor(0xFFB3261E);
+            executionStateText.setTextColor(0xFFFF8E8E);
         } else if ("RECOVERING".equals(state)) {
-            executionStateText.setTextColor(0xFF9A6700);
+            executionStateText.setTextColor(0xFFF3C97A);
         } else {
-            executionStateText.setTextColor(0xFF3F51B5);
+            executionStateText.setTextColor(0xFFB8C7FF);
         }
     }
 
@@ -1117,7 +1199,7 @@ public class CommandView {
     private void setStatus(TextView view, String text, boolean good) {
         if (view != null) {
             view.setText(text);
-            view.setTextColor(good ? 0xFF16834B : 0xFFB3261E);
+            view.setTextColor(good ? 0xFF91D8B3 : 0xFFFF8E8E);
         }
     }
 

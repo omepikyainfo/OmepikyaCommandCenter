@@ -9,3 +9,7 @@
 /build
 /captures
 .externalNativeBuild
+
+# Local React/Astryx UI build dependencies and generated Android assets
+ui/node_modules/
+app/src/main/assets/astryx-ui/
