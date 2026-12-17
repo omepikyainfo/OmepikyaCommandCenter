@@ -48,6 +48,18 @@ The first launcher foundation includes:
 
 Focus sessions and weekly schedules are timers only: they continue while the user switches apps, but this version does not block apps or track what the user does during a focus block. A scheduled occurrence is skipped rather than interrupting a session that is already running or paused. When exact-alarm access is unavailable, Android may deliver a scheduled start later than its selected time. App usage limits, blocking, widgets, folders, gestures and deep theme customization remain future phases and must follow Android platform rules and explicit user consent.
 
+## Astryx UI integration
+
+The Command Center screen is being migrated to Meta's Astryx design system in `ui/`:
+
+- React 19 + published `@astryxdesign/core` and the matching `@astryxdesign/theme-neutral` package.
+- Vite builds a local, bundled UI into `app/src/main/assets/astryx-ui`; the Android app does not fetch UI code or fonts from a CDN at runtime.
+- `MainActivity` hosts the bundle with AndroidX WebKit's `WebViewAssetLoader`.
+- A narrow `OmepikyaAndroid` JavaScript bridge calls the existing command, voice, history, focus and screen-time entry points. It does not expose arbitrary Intent creation, reflection, filesystem access or generic command execution.
+- The Java command engine, safety checks, runtime permissions, launcher, usage access, alarms and notification-policy controls remain native Android code.
+
+**Build prerequisite:** Node.js 20.19+ (or 22.12+) and npm. Gradle runs the `ui` npm install and Vite production build before Android asset packaging. For a UI-only preview, run `npm install` and `npm run dev` from `ui/`.
+
 ## Omepikya UI/UX direction
 
 The app is moving to one consistent, dark, text-first interface across its launcher and command tools:
