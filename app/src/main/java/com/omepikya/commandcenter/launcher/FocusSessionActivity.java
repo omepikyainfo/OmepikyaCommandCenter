@@ -187,6 +187,31 @@ public final class FocusSessionActivity extends AppCompatActivity {
             updateScreen();
         });
 
+        LinearLayout scheduleCard = new LinearLayout(this);
+        scheduleCard.setGravity(Gravity.CENTER_VERTICAL);
+        scheduleCard.setPadding(dp(15), dp(12), dp(15), dp(12));
+        scheduleCard.setBackground(background(SURFACE_HIGH, dp(14)));
+        LinearLayout.LayoutParams scheduleCardParams =
+                new LinearLayout.LayoutParams(-1, dp(64));
+        scheduleCardParams.topMargin = dp(16);
+        page.addView(scheduleCard, scheduleCardParams);
+
+        LinearLayout scheduleText = new LinearLayout(this);
+        scheduleText.setOrientation(LinearLayout.VERTICAL);
+        scheduleCard.addView(scheduleText, new LinearLayout.LayoutParams(0, -2, 1));
+
+        scheduleText.addView(text("Weekly focus schedule", 14, TEXT, true));
+        TextView scheduleSubtitle = text(
+                "Choose repeating days and a start time", 11, MUTED, false
+        );
+        LinearLayout.LayoutParams scheduleSubtitleParams =
+                new LinearLayout.LayoutParams(-1, -2);
+        scheduleSubtitleParams.topMargin = dp(3);
+        scheduleText.addView(scheduleSubtitle, scheduleSubtitleParams);
+        scheduleCard.addView(text("→", 20, ACCENT, true));
+        scheduleCard.setOnClickListener(v ->
+                startActivity(new android.content.Intent(this, FocusScheduleActivity.class)));
+
         TextView note = text(
                 "Your timer keeps running when you switch apps. "
                         + "Omepikya does not block apps in this version.",
