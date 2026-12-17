@@ -710,6 +710,7 @@ public class CommandView {
             result = "Ready.";
         }
         resultText.setText(result);
+        appendMessage(result, false);
     }
 
     public void setExecutionActive(boolean active) {
@@ -1046,7 +1047,7 @@ public class CommandView {
     }
 
     public View getView() {
-        return scrollView;
+        return root;
     }
 
     private LinearLayout.LayoutParams matchWrap() {
