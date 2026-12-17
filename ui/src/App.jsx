@@ -1324,13 +1324,15 @@ const navItems = [
 export default function App() {
   const [view, setView] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get('screen');
-    return ['home', 'command', 'screenTime', 'focus', 'focusTimer', 'focusSchedule', 'tiny', 'activity'].includes(requested)
+    return ['home', 'command', 'screenTime', 'focus', 'focusTimer', 'focusSchedule', 'history', 'automations', 'help', 'tiny', 'activity'].includes(requested)
       ? requested
       : 'home';
   });
   const [command, setCommand] = useState('');
   const [snapshot, setSnapshot] = useState(emptySnapshot);
   const [screenTime, setScreenTime] = useState({ hasAccess: false, totalLabel: 'Loading…', week: [], apps: [] });
+  const [historyData, setHistoryData] = useState({ items: [], total: 0, successful: 0, failed: 0, message: 'Loading command history…' });
+  const [automationData, setAutomationData] = useState({ items: [], total: 0, active: 0, message: 'Loading scheduled tasks…' });
   const [nativeEvent, setNativeEvent] = useState(null);
   const [connection, setConnection] = useState('Connecting to Android');
 
@@ -1389,6 +1391,40 @@ export default function App() {
     const timer = window.setInterval(readScreenTime, 15000);
     return () => window.clearInterval(timer);
   }, [view, readScreenTime]);
+
+  const readHistory = useCallback(() => {
+    const bridge = native();
+    if (!bridge || typeof bridge.getHistorySnapshot !== 'function') return;
+    try {
+      setHistoryData(JSON.parse(bridge.getHistorySnapshot()));
+    } catch {
+      setHistoryData(current => ({ ...current, message: 'Unable to read command history.' }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view !== 'history') return undefined;
+    readHistory();
+    const timer = window.setInterval(readHistory, 5000);
+    return () => window.clearInterval(timer);
+  }, [view, readHistory]);
+
+  const readAutomations = useCallback(() => {
+    const bridge = native();
+    if (!bridge || typeof bridge.getAutomationSnapshot !== 'function') return;
+    try {
+      setAutomationData(JSON.parse(bridge.getAutomationSnapshot()));
+    } catch {
+      setAutomationData(current => ({ ...current, message: 'Unable to read scheduled automations.' }));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (view !== 'automations') return undefined;
+    readAutomations();
+    const timer = window.setInterval(readAutomations, 4000);
+    return () => window.clearInterval(timer);
+  }, [view, readAutomations]);
 
   const runCommand = useCallback(() => {
     const value = command.trim();
@@ -1449,12 +1485,15 @@ export default function App() {
           ) : null}
           {view === 'command' ? (
             <CommandView snapshot={snapshot} command={command} setCommand={setCommand}
-              onExecute={runCommand} onPlan={planCommand} onVoice={startVoice} />
+              onExecute={runCommand} onPlan={planCommand} onVoice={startVoice} onNavigate={setView} />
           ) : null}
           {view === 'screenTime' ? <ScreenTimeView data={screenTime} onRefresh={readScreenTime} /> : null}
           {view === 'focus' ? <FocusView focus={snapshot.focus} onNavigate={setView} /> : null}
           {view === 'focusTimer' ? <FocusTimerView timer={snapshot.focusTools?.timer} onNavigate={setView} /> : null}
           {view === 'focusSchedule' ? <FocusScheduleView schedule={snapshot.focusTools?.schedule} onNavigate={setView} /> : null}
+          {view === 'history' ? <HistoryView data={historyData} onRefresh={readHistory} /> : null}
+          {view === 'automations' ? <AutomationsView data={automationData} onRefresh={readAutomations} /> : null}
+          {view === 'help' ? <HelpView onNavigate={setView} setCommand={setCommand} /> : null}
           {view === 'tiny' ? <TinyChatView nativeEvent={nativeEvent} /> : null}
           {view === 'activity' ? <ActivityView onNavigate={setView} /> : null}
         </main>
