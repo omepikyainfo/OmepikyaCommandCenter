@@ -1693,6 +1693,14 @@ export default function App() {
           readSnapshot();
         }
       },
+      navigateTo: screen => {
+        const allowed = [
+          'home', 'command', 'screenTime', 'focus', 'focusTimer',
+          'focusSchedule', 'history', 'automations', 'help',
+          'proactiveSettings', 'tiny', 'activity',
+        ];
+        if (allowed.includes(screen)) setView(screen);
+      },
     };
     return () => {
       window.clearInterval(timer);
