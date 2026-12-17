@@ -44,8 +44,9 @@ The first launcher foundation includes:
 - Long-press app rows to open that app's Android App Info screen.
 - A user-initiated Android Home-role request on Android 10+ and the Home settings fallback on older Android versions.
 - A Screen time page that reads today's app foreground-time summaries after the user explicitly enables Android Usage Access in Settings.
+- Focus sessions with 25/45/60/90-minute presets, pause/resume, early finish, a persistent alarm-backed timer, reboot restoration and an end-of-session notification.
 
-The current digital-wellbeing scope is limited to read-only usage summaries. Focus schedules, usage limits, accessibility-based blocking, widgets, folders, gestures and deep theme customization remain future phases and must be implemented with explicit user consent and Android platform rules.
+Focus sessions are timers only: they continue while the user switches apps, but this version does not block apps or track what the user does during a focus block. App usage limits, blocking, recurring focus schedules, widgets, folders, gestures and deep theme customization remain future phases and must follow Android platform rules and explicit user consent.
 
 ## Supported command categories
 
