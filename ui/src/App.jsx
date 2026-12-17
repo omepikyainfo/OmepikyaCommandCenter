@@ -20,6 +20,10 @@ const emptySnapshot = {
   lastResultSuccess: null,
   awaitingConfirmation: false,
   focus: { hasAccess: false, activeMode: '', activeTitle: '', currentFilterLabel: 'Unknown', modes: { items: [] } },
+  focusTools: {
+    timer: { state: 'idle', remainingMillis: 0, remainingLabel: '25:00', durationMinutes: 25, presets: [25, 45, 60, 90] },
+    schedule: { enabled: false, daysMask: 31, hour: 9, minute: 0, durationMinutes: 25, daysLabel: 'Mon, Tue, Wed, Thu, Fri', timeLabel: '9:00 AM', nextTriggerLabel: '' },
+  },
 };
 
 const native = () => window.OmepikyaAndroid;
@@ -236,7 +240,7 @@ function HomeView({ snapshot, command, setCommand, onExecute, onPlan, onVoice, o
             symbol="◉"
             title="Focus timer"
             description="Start a timed focus block"
-            onClick={() => callNative('openFocusTimer')}
+            onClick={() => onNavigate('focusTimer')}
           />
           <QuickAction
             symbol="✧"
@@ -454,7 +458,7 @@ const focusModes = [
   { id: 'personal', title: 'Personal time', description: 'Keep only priority interruptions during your personal reset.', symbol: '♡' },
 ];
 
-function FocusView({ focus }) {
+function FocusView({ focus, focusTools, onNavigate }) {
   const hasAccess = focus?.hasAccess === true;
   const activeMode = focus?.activeMode || '';
   const activeTitle = focus?.activeTitle || '';
@@ -529,14 +533,275 @@ function FocusView({ focus }) {
         </div>
         <div className="quick-grid">
           <QuickAction symbol="◷" title="Focus timer" description="25, 45, 60 or 90 minutes"
-            onClick={() => callNative('openFocusTimer')} />
+            onClick={() => onNavigate('focusTimer')} />
           <QuickAction symbol="▦" title="Weekly schedule" description="Repeat on selected days"
-            onClick={() => callNative('openFocusSchedule')} />
+            onClick={() => onNavigate('focusSchedule')} />
         </div>
       </section>
       <div className="focus-note">
         These profiles change Android's interruption filter only. They do not block apps or selectively mute people inside third-party apps.
       </div>
+    </div>
+  );
+}
+
+function FocusTimerView({ timer, onNavigate }) {
+  const presets = Array.isArray(timer?.presets) && timer.presets.length
+    ? timer.presets.map(Number).filter(value => Number.isFinite(value) && value > 0)
+    : [25, 45, 60, 90];
+  const [selectedMinutes, setSelectedMinutes] = useState(
+    Number(timer?.durationMinutes) > 0 ? Number(timer.durationMinutes) : 25,
+  );
+
+  useEffect(() => {
+    if (Number(timer?.durationMinutes) > 0) {
+      setSelectedMinutes(Number(timer.durationMinutes));
+    }
+  }, [timer?.durationMinutes]);
+
+  const state = timer?.state || 'idle';
+  const running = state === 'running';
+  const paused = state === 'paused';
+  const completed = state === 'completed';
+  const display = running || paused
+    ? (timer?.remainingLabel || '00:00')
+    : completed
+      ? '00:00'
+      : `${String(selectedMinutes).padStart(2, '0')}:00`;
+
+  const primaryAction = () => {
+    if (running) {
+      callNative('pauseFocusSession');
+    } else if (paused) {
+      callNative('resumeFocusSession');
+    } else {
+      callNative('startFocusSession', selectedMinutes);
+    }
+  };
+
+  return (
+    <div className="screen-stack">
+      <button className="back-link" type="button" onClick={() => onNavigate('focus')}>
+        ‹  Focus
+      </button>
+      <div className="page-title">
+        <p className="eyebrow">DIGITAL WELLBEING / TIMER</p>
+        <h1>One thing at a time.</h1>
+        <p>A simple focus block that keeps running while you use other apps.</p>
+      </div>
+
+      <Card className="focus-timer-card" padding={4}>
+        <div className="timer-status-row">
+          <Badge
+            label={running ? 'In progress' : paused ? 'Paused' : completed ? 'Complete' : 'Ready'}
+            variant={running ? 'success' : paused ? 'warning' : 'neutral'}
+          />
+          <span className="timer-caption">
+            {running ? 'Stay with the task' : paused ? 'Your time is on hold' : completed ? 'Nice work' : 'Choose a duration'}
+          </span>
+        </div>
+        <div className="timer-display" aria-live="polite">{display}</div>
+        <div className="timer-progress-track">
+          <div
+            className="timer-progress"
+            style={{
+              width: running || paused
+                ? `${Math.max(0, Math.min(100,
+                    100 * (Number(timer?.remainingMillis || 0)
+                    / Math.max(1, Number(timer?.durationMillis || 1)))))}%`
+                : completed ? '100%' : '0%',
+            }}
+          />
+        </div>
+
+        <p className="eyebrow timer-preset-label">SESSION LENGTH</p>
+        <div className="timer-presets">
+          {presets.map(minutes => (
+            <button
+              key={minutes}
+              type="button"
+              className="timer-preset"
+              data-selected={selectedMinutes === minutes ? 'true' : 'false'}
+              disabled={running || paused}
+              onClick={() => setSelectedMinutes(minutes)}
+            >
+              {minutes} min
+            </button>
+          ))}
+        </div>
+        <div className="timer-actions">
+          <Button
+            label={running ? 'Pause session' : paused ? 'Resume session' : completed ? 'Start another' : 'Start focus session'}
+            variant="primary"
+            size="lg"
+            onClick={primaryAction}
+          />
+          {(running || paused) ? (
+            <Button label="Finish early" variant="secondary" size="lg"
+              onClick={() => callNative('finishFocusSession')} />
+          ) : null}
+        </div>
+      </Card>
+
+      <Card className="timer-note-card" padding={4}>
+        <p className="eyebrow">WHAT THIS DOES</p>
+        <p className="body-copy">
+          Your timer is stored by Android and uses a system alarm to detect completion.
+          It does not block apps or restrict what you can open during a session.
+          Completion notifications depend on your Android notification settings.
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+function FocusScheduleView({ schedule, onNavigate }) {
+  const current = schedule || {};
+  const [daysMask, setDaysMask] = useState(
+    Number.isInteger(current.daysMask) && current.daysMask > 0 ? current.daysMask : 0b0011111,
+  );
+  const [startTime, setStartTime] = useState(
+    `${String(current.hour ?? 9).padStart(2, '0')}:${String(current.minute ?? 0).padStart(2, '0')}`,
+  );
+  const [duration, setDuration] = useState(
+    Number(current.durationMinutes) > 0 ? Number(current.durationMinutes) : 25,
+  );
+  const [message, setMessage] = useState('');
+  const dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  const presets = [25, 45, 60, 90];
+
+  useEffect(() => {
+    if (!current) return;
+    if (Number.isInteger(current.daysMask) && current.daysMask > 0) {
+      setDaysMask(current.daysMask);
+    }
+    if (Number.isInteger(current.hour) && Number.isInteger(current.minute)) {
+      setStartTime(`${String(current.hour).padStart(2, '0')}:${String(current.minute).padStart(2, '0')}`);
+    }
+    if (Number(current.durationMinutes) > 0) {
+      setDuration(Number(current.durationMinutes));
+    }
+  }, [current.enabled, current.daysMask, current.hour, current.minute, current.durationMinutes]);
+
+  const toggleDay = index => {
+    setDaysMask(value => value ^ (1 << index));
+    setMessage('');
+  };
+
+  const save = () => {
+    if (daysMask <= 0 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) {
+      setMessage('Choose at least one day and a valid local start time.');
+      return;
+    }
+    const [hour, minute] = startTime.split(':').map(Number);
+    if (callNative('saveFocusSchedule', daysMask, hour, minute, duration)) {
+      setMessage('Saving your weekly routine…');
+    } else {
+      setMessage('Android bridge unavailable. Reopen Omepikya and try again.');
+    }
+  };
+
+  return (
+    <div className="screen-stack">
+      <button className="back-link" type="button" onClick={() => onNavigate('focus')}>
+        ‹  Focus
+      </button>
+      <div className="page-title">
+        <p className="eyebrow">DIGITAL WELLBEING / SCHEDULE</p>
+        <h1>Make focus a rhythm.</h1>
+        <p>Choose when your weekly focus block should begin on this device.</p>
+      </div>
+
+      <Card className="schedule-status-card" padding={4}>
+        <div className="section-heading compact">
+          <div>
+            <p className="eyebrow">WEEKLY ROUTINE</p>
+            <h2>{current.enabled ? 'Schedule is on' : 'No schedule yet'}</h2>
+          </div>
+          <Badge label={current.enabled ? 'On' : 'Off'} variant={current.enabled ? 'success' : 'neutral'} />
+        </div>
+        {current.enabled ? (
+          <>
+            <p className="schedule-summary">{current.daysLabel} · {current.timeLabel}</p>
+            <p className="focus-note">
+              {current.durationMinutes}-minute session
+              {current.nextTriggerLabel ? ` · Next: ${current.nextTriggerLabel}` : ''}
+            </p>
+            <Button label="Turn schedule off" variant="secondary" width="100%"
+              onClick={() => {
+                callNative('disableFocusSchedule');
+                setMessage('Turning the weekly schedule off…');
+              }} />
+          </>
+        ) : (
+          <p className="body-copy">Your routine will repeat every selected week day until you turn it off.</p>
+        )}
+      </Card>
+
+      <Card className="schedule-editor-card" padding={4}>
+        <div className="section-block">
+          <div>
+            <p className="eyebrow">REPEAT ON</p>
+            <h2 className="subsection-title">Choose your days</h2>
+          </div>
+          <div className="schedule-days">
+            {dayLabels.map((label, index) => (
+              <button
+                key={`${label}-${index}`}
+                type="button"
+                className="schedule-day"
+                data-selected={(daysMask & (1 << index)) !== 0 ? 'true' : 'false'}
+                aria-pressed={(daysMask & (1 << index)) !== 0}
+                aria-label={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][index]}
+                onClick={() => toggleDay(index)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="schedule-field">
+          <label htmlFor="focus-start-time">START TIME (PHONE LOCAL TIME)</label>
+          <input
+            id="focus-start-time"
+            className="schedule-time-input"
+            type="time"
+            value={startTime}
+            onChange={event => {
+              setStartTime(event.target.value);
+              setMessage('');
+            }}
+          />
+        </div>
+
+        <div className="section-block">
+          <div>
+            <p className="eyebrow">SESSION LENGTH</p>
+            <h2 className="subsection-title">How long?</h2>
+          </div>
+          <div className="timer-presets">
+            {presets.map(minutes => (
+              <button
+                key={minutes}
+                type="button"
+                className="timer-preset"
+                data-selected={duration === minutes ? 'true' : 'false'}
+                onClick={() => setDuration(minutes)}
+              >
+                {minutes} min
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {message ? <p className="schedule-feedback" role="status">{message}</p> : null}
+        <Button label="Save weekly schedule" variant="primary" size="lg" width="100%" onClick={save} />
+        <p className="focus-note">
+          The routine uses your phone's local time. If a focus session is already running or paused,
+          the scheduled occurrence is skipped instead of interrupting it.
+        </p>
+      </Card>
     </div>
   );
 }
@@ -787,7 +1052,7 @@ const navItems = [
 export default function App() {
   const [view, setView] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get('screen');
-    return ['home', 'command', 'screenTime', 'focus', 'tiny', 'activity'].includes(requested)
+    return ['home', 'command', 'screenTime', 'focus', 'focusTimer', 'focusSchedule', 'tiny', 'activity'].includes(requested)
       ? requested
       : 'home';
   });
@@ -915,7 +1180,9 @@ export default function App() {
               onExecute={runCommand} onPlan={planCommand} onVoice={startVoice} />
           ) : null}
           {view === 'screenTime' ? <ScreenTimeView data={screenTime} onRefresh={readScreenTime} /> : null}
-          {view === 'focus' ? <FocusView focus={snapshot.focus} /> : null}
+          {view === 'focus' ? <FocusView focus={snapshot.focus} onNavigate={setView} /> : null}
+          {view === 'focusTimer' ? <FocusTimerView timer={snapshot.focusTools?.timer} onNavigate={setView} /> : null}
+          {view === 'focusSchedule' ? <FocusScheduleView schedule={snapshot.focusTools?.schedule} onNavigate={setView} /> : null}
           {view === 'tiny' ? <TinyChatView nativeEvent={nativeEvent} /> : null}
           {view === 'activity' ? <ActivityView onNavigate={setView} /> : null}
         </main>
