@@ -202,7 +202,8 @@ public final class LauncherActivity extends AppCompatActivity {
         View shortcutGap = new View(this);
         shortcuts.addView(shortcutGap, new LinearLayout.LayoutParams(dp(10), 1));
         addShortcut(shortcuts, "Screen time", "Your app usage",
-                () -> startActivity(new Intent(this, ScreenTimeActivity.class)));
+                () -> startActivity(new Intent(this, com.omepikya.commandcenter.MainActivity.class)
+                        .putExtra(com.omepikya.commandcenter.MainActivity.EXTRA_INITIAL_VIEW, "screenTime")));
 
         LinearLayout focusCard = new LinearLayout(this);
         focusCard.setGravity(Gravity.CENTER_VERTICAL);
@@ -226,7 +227,8 @@ public final class LauncherActivity extends AppCompatActivity {
 
         focusCard.addView(text("→", 20, ACCENT, true));
         focusCard.setOnClickListener(v ->
-                startActivity(new Intent(this, FocusModeActivity.class)));
+                startActivity(new Intent(this, com.omepikya.commandcenter.MainActivity.class)
+                        .putExtra(com.omepikya.commandcenter.MainActivity.EXTRA_INITIAL_VIEW, "focus")));
 
         LinearLayout sectionHeader = new LinearLayout(this);
         sectionHeader.setGravity(Gravity.CENTER_VERTICAL);
