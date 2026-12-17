@@ -66,6 +66,13 @@ public final class FocusModeActivity extends AppCompatActivity {
                     "Keep priority interruptions while you focus on work.",
                     "▣",
                     NotificationManager.INTERRUPTION_FILTER_PRIORITY
+            ),
+            new Mode(
+                    "personal",
+                    "Personal time",
+                    "Keep only priority interruptions during your personal reset.",
+                    "♡",
+                    NotificationManager.INTERRUPTION_FILTER_PRIORITY
             )
     };
 
@@ -381,9 +388,18 @@ public final class FocusModeActivity extends AppCompatActivity {
 
         String active = getPreferences(Context.MODE_PRIVATE).getString(KEY_ACTIVE, "");
         Mode mode = findMode(active);
+        int currentFilter = manager == null
+                ? NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+                : manager.getCurrentInterruptionFilter();
         if (mode != null && hasAccess) {
-            statusTitle.setText(mode.title + " is on");
-            statusDescription.setText("Android interruption filter: " + filterLabel(manager.getCurrentInterruptionFilter()));
+            boolean filterStillMatches = currentFilter == mode.interruptionFilter;
+            statusTitle.setText(filterStillMatches
+                    ? mode.title + " is on"
+                    : mode.title + " was changed in Android");
+            statusDescription.setText(filterStillMatches
+                    ? "Android interruption filter: " + filterLabel(currentFilter)
+                    : "Current Android setting: " + filterLabel(currentFilter)
+                            + ". Turn off to restore the setting saved before this mode.");
         } else if (!hasAccess) {
             statusTitle.setText("Notification access needed");
             statusDescription.setText("Grant Do Not Disturb access to activate these phone-level modes.");
