@@ -195,6 +195,7 @@ public class CommandView {
 
         commandInput = new EditText(context);
         commandInput.setHint("e.g. Open YouTube or turn on Wi-Fi");
+        commandInput.setContentDescription("Enter a command for Omepikya");
         commandInput.setSingleLine(true);
         commandInput.setTextSize(15);
         commandInput.setTextColor(INK);
@@ -211,14 +212,17 @@ public class CommandView {
 
         Button executeButton = new Button(context);
         executeButton.setText("Run command");
+        executeButton.setContentDescription("Run the entered command");
         styleButton(executeButton, ACCENT, 0xFFFFFFFF, dp(13));
 
         Button planButton = new Button(context);
         planButton.setText("Preview");
+        planButton.setContentDescription("Preview the command plan without executing it");
         styleButton(planButton, ACCENT_SOFT, ACCENT, dp(13));
 
         Button voiceButton = new Button(context);
         voiceButton.setText("Voice");
+        voiceButton.setContentDescription("Start voice command input");
         styleButton(voiceButton, INK, 0xFFFFFFFF, dp(13));
 
         buttonRow.addView(executeButton, weightedButtonParams());
@@ -623,7 +627,7 @@ public class CommandView {
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
-                        dp(42));
+                        dp(48));
         params.rightMargin = dp(7);
         parent.addView(button, params);
 
@@ -661,6 +665,7 @@ public class CommandView {
         LinearLayout.LayoutParams params = matchWrap();
         params.bottomMargin = dp(7);
         parent.addView(row, params);
+        value.setContentDescription(label + " status: " + status);
         return value;
     }
 
@@ -688,7 +693,7 @@ public class CommandView {
         button.setTextColor(textColor);
         button.setTextSize(12);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        button.setMinHeight(dp(42));
+        button.setMinHeight(dp(48));
         button.setPadding(dp(8), dp(7), dp(8), dp(7));
         button.setBackground(roundBackground(background, radius));
         button.setElevation(0);
@@ -1094,6 +1099,7 @@ public class CommandView {
             view.setTextColor(foreground);
             view.setBackground(roundBackground(background, dp(12)));
             view.setPadding(dp(8), dp(5), dp(8), dp(5));
+            view.setContentDescription(text + (good ? "" : (warning ? ", network fallback" : ", unavailable")));
         }
     }
 
