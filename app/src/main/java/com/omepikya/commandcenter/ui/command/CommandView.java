@@ -74,6 +74,11 @@ public class CommandView {
     private TextView proactiveMessage;
     private TextView proactiveMeta;
     private Button proactiveAcceptButton;
+    private TextView systemReadinessText;
+
+    private boolean brainReady;
+    private boolean routerReady;
+    private boolean bridgeReady;
 
     private LinearLayout root;
     private LinearLayout statusContainer;
@@ -1033,7 +1038,6 @@ public class CommandView {
             boolean ready,
             boolean onDeviceAvailable,
             boolean usingOnDevice) {
-        voiceReady = ready;
         if (!ready) {
             setStatus(voiceStatus, "UNAVAILABLE", false);
         } else if (usingOnDevice) {
