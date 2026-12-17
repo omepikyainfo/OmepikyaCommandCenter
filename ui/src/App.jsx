@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Card } from '@astryxdesign/core/Card';
 import { Badge } from '@astryxdesign/core/Badge';
+import { TextInput } from '@astryxdesign/core/TextInput';
 import { Theme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 
@@ -241,7 +242,7 @@ function HomeView({ snapshot, command, setCommand, onExecute, onPlan, onVoice, o
             symbol="✧"
             title="Talk to Tiny"
             description="Chat with your assistant"
-            onClick={() => callNative('openTinyChat')}
+            onClick={() => onNavigate('tiny')}
           />
         </div>
       </section>
@@ -540,7 +541,211 @@ function FocusView({ focus }) {
   );
 }
 
-function ActivityView() {
+function TinyChatView({ nativeEvent }) {
+  const [messages, setMessages] = useState([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      text: "Hi, I'm Tiny. I can answer a few built-in prompts offline, or use your optional private HTTPS endpoint for cloud chat.",
+    },
+  ]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('Checking Tiny status…');
+  const [connected, setConnected] = useState(false);
+  const [config, setConfig] = useState({ endpoint: '', cloudConfigured: false, tokenConfigured: false });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [endpoint, setEndpoint] = useState('');
+  const [token, setToken] = useState('');
+  const [settingsError, setSettingsError] = useState('');
+  const sessionId = useRef(`tiny-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const requestId = useRef(0);
+  const pendingId = useRef(null);
+  const messageList = useRef(null);
+
+  const readConfig = useCallback(() => {
+    const bridge = native();
+    if (!bridge || typeof bridge.getTinyConfig !== 'function') {
+      setStatus('Native Tiny service unavailable');
+      return;
+    }
+    try {
+      const next = JSON.parse(bridge.getTinyConfig());
+      setConfig(next);
+      setEndpoint(next.endpoint || '');
+      setStatus(next.status || 'Offline mode');
+      setConnected(!!next.cloudConfigured);
+    } catch {
+      setStatus('Unable to read Tiny configuration');
+    }
+  }, []);
+
+  useEffect(() => {
+    readConfig();
+  }, [readConfig]);
+
+  useEffect(() => {
+    if (!nativeEvent || nativeEvent.tinyReply === undefined) return;
+    const id = String(nativeEvent.tinyRequestId || '');
+    if (pendingId.current && id !== pendingId.current) return;
+    const replyId = `tiny-reply-${id}`;
+    setMessages(current => {
+      const exists = current.some(message => message.id === replyId);
+      if (!exists) return [...current, { id: replyId, role: 'assistant', text: nativeEvent.tinyReply || 'No reply was returned.' }];
+      return current.map(message => message.id === replyId
+        ? { ...message, text: nativeEvent.tinyReply || 'No reply was returned.' }
+        : message);
+    });
+    if (nativeEvent.tinySessionId) sessionId.current = nativeEvent.tinySessionId;
+    setStatus(nativeEvent.tinyStatus || 'Tiny is ready');
+    setConnected(!!nativeEvent.tinyConnected);
+    setBusy(false);
+    pendingId.current = null;
+  }, [nativeEvent]);
+
+  useEffect(() => {
+    if (messageList.current) {
+      messageList.current.scrollTo({
+        top: messageList.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  }, [messages]);
+
+  const send = () => {
+    const message = draft.trim();
+    if (!message || busy) return;
+    const id = String(++requestId.current);
+    pendingId.current = id;
+    setMessages(current => [
+      ...current,
+      { id: `tiny-user-${id}`, role: 'user', text: message },
+      { id: `tiny-reply-${id}`, role: 'assistant', text: 'Tiny is thinking…', pending: true },
+    ]);
+    setDraft('');
+    setBusy(true);
+    if (!callNative('sendTinyMessage', message, sessionId.current, id)) {
+      setMessages(current => current.map(item => item.id === `tiny-reply-${id}`
+        ? { ...item, text: 'Tiny is unavailable because the Android bridge is not connected.', pending: false }
+        : item));
+      setStatus('Android bridge unavailable');
+      setBusy(false);
+      pendingId.current = null;
+    }
+  };
+
+  const startNewChat = () => {
+    if (busy) return;
+    sessionId.current = `tiny-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    pendingId.current = null;
+    setMessages([{
+      id: `welcome-${Date.now()}`,
+      role: 'assistant',
+      text: "A fresh conversation. What would you like to talk about?",
+    }]);
+    setStatus(config.cloudConfigured ? 'New cloud conversation ready' : 'New offline conversation ready');
+  };
+
+  const saveSettings = () => {
+    const bridge = native();
+    if (!bridge || typeof bridge.saveTinyConfig !== 'function') {
+      setSettingsError('Android bridge unavailable.');
+      return;
+    }
+    try {
+      const result = JSON.parse(bridge.saveTinyConfig(endpoint, token));
+      if (!result.ok) {
+        setSettingsError(result.message || 'Could not save the endpoint.');
+        return;
+      }
+      setSettingsError('');
+      setToken('');
+      setConfig(result.config || config);
+      setStatus(result.message || 'Settings saved');
+      setConnected(!!result.config?.cloudConfigured);
+      setSettingsOpen(false);
+    } catch {
+      setSettingsError('Could not save Tiny settings.');
+    }
+  };
+
+  return (
+    <div className="tiny-chat-screen">
+      <div className="tiny-chat-heading">
+        <div className="tiny-avatar">t</div>
+        <div className="tiny-heading-copy">
+          <p className="eyebrow">OMEPIKYA ASSISTANT</p>
+          <h1>Tiny</h1>
+        </div>
+        <div className="tiny-heading-actions">
+          <Button label="New chat" variant="secondary" size="sm" isDisabled={busy} onClick={startNewChat} />
+          <Button label="Settings" variant="ghost" size="sm" onClick={() => { setSettingsOpen(true); setSettingsError(''); }} />
+        </div>
+      </div>
+
+      <div className="tiny-status">
+        <span className="status-dot" data-ready={connected ? 'true' : 'false'} />
+        <span>{status}</span>
+        <Badge label={connected ? 'Cloud' : 'Offline'} variant={connected ? 'success' : 'neutral'} />
+      </div>
+
+      <div className="tiny-messages" ref={messageList} aria-live="polite">
+        {messages.map(message => (
+          <div className="tiny-message-row" data-role={message.role} key={message.id}>
+            <div className="tiny-message-bubble" data-pending={message.pending ? 'true' : 'false'}>
+              {message.text}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="tiny-composer">
+        <TextInput
+          label="Message Tiny"
+          isLabelHidden
+          value={draft}
+          onChange={setDraft}
+          placeholder="Ask Tiny something…"
+          isDisabled={busy}
+          onEnter={send}
+          width="100%"
+        />
+        <Button label={busy ? 'Sending' : 'Send'} variant="primary" size="lg"
+          isDisabled={!draft.trim() || busy} isLoading={busy} onClick={send} />
+      </div>
+      <p className="tiny-footnote">Offline mode supports a small set of built-in replies. Open-ended AI chat requires your configured cloud endpoint.</p>
+
+      {settingsOpen ? (
+        <div className="tiny-settings-backdrop" role="presentation" onClick={event => {
+          if (event.target === event.currentTarget) setSettingsOpen(false);
+        }}>
+          <Card className="tiny-settings-panel" padding={4}>
+            <div className="section-heading compact">
+              <div>
+                <p className="eyebrow">TINY CONNECTION</p>
+                <h2>API settings</h2>
+              </div>
+              <Button label="Close" variant="ghost" size="sm" onClick={() => setSettingsOpen(false)} />
+            </div>
+            <p className="body-copy">
+              Cloud mode is optional. Use a trusted HTTPS endpoint. Leave the URL blank to use local offline replies.
+            </p>
+            <TextInput label="API endpoint" value={endpoint} onChange={setEndpoint}
+              placeholder="https://your-private-tiny-host.example" width="100%" />
+            <TextInput label="API access token" type="password" value={token} onChange={setToken}
+              placeholder={config.tokenConfigured ? 'Saved token · leave blank to keep' : 'Optional bearer token'}
+              width="100%" />
+            {settingsError ? <p className="tiny-settings-error">{settingsError}</p> : null}
+            <Button label="Save connection" variant="primary" width="100%" onClick={saveSettings} />
+            <p className="tiny-footnote">The saved token stays in Android app-private preferences; it is not returned to the React UI.</p>
+          </Card>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ActivityView({ onNavigate }) {
   return (
     <div className="screen-stack">
       <div className="page-title">
@@ -554,7 +759,7 @@ function ActivityView() {
         <QuickAction symbol="◷" title="Automations" description="Scheduled actions and routines"
           onClick={() => callNative('openAutomations')} />
         <QuickAction symbol="✧" title="Tiny assistant" description="Continue a conversation"
-          onClick={() => callNative('openTinyChat')} />
+          onClick={() => onNavigate('tiny')} />
         <QuickAction symbol="?" title="Help & commands" description="Learn what Omepikya can do"
           onClick={() => callNative('openHelp')} />
       </div>
@@ -573,13 +778,14 @@ const navItems = [
 export default function App() {
   const [view, setView] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get('screen');
-    return ['home', 'command', 'screenTime', 'focus', 'activity'].includes(requested)
+    return ['home', 'command', 'screenTime', 'focus', 'tiny', 'activity'].includes(requested)
       ? requested
       : 'home';
   });
   const [command, setCommand] = useState('');
   const [snapshot, setSnapshot] = useState(emptySnapshot);
   const [screenTime, setScreenTime] = useState({ hasAccess: false, totalLabel: 'Loading…', week: [], apps: [] });
+  const [nativeEvent, setNativeEvent] = useState(null);
   const [connection, setConnection] = useState('Connecting to Android');
 
   const readSnapshot = useCallback(() => {
@@ -605,6 +811,9 @@ export default function App() {
         try {
           const parsed = typeof next === 'string' ? JSON.parse(next) : next;
           setSnapshot(current => ({ ...current, ...parsed }));
+          if (parsed && parsed.tinyReply !== undefined) {
+            setNativeEvent(parsed);
+          }
         } catch {
           readSnapshot();
         }
@@ -696,7 +905,8 @@ export default function App() {
           ) : null}
           {view === 'screenTime' ? <ScreenTimeView data={screenTime} onRefresh={readScreenTime} /> : null}
           {view === 'focus' ? <FocusView focus={snapshot.focus} /> : null}
-          {view === 'activity' ? <ActivityView /> : null}
+          {view === 'tiny' ? <TinyChatView nativeEvent={nativeEvent} /> : null}
+          {view === 'activity' ? <ActivityView onNavigate={setView} /> : null}
         </main>
 
         <nav className="bottom-navigation" aria-label="Main navigation">
