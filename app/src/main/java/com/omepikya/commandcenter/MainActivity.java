@@ -56,6 +56,9 @@ import com.omepikya.commandcenter.security.SafetyGuard;
 import com.omepikya.commandcenter.ui.command.CommandView;
 import com.omepikya.commandcenter.voice.VoiceEngine;
 import com.omepikya.commandcenter.launcher.FocusModeController;
+import com.omepikya.commandcenter.launcher.FocusToolsController;
+import com.omepikya.commandcenter.launcher.FocusSessionFormatter;
+import com.omepikya.commandcenter.launcher.FocusScheduleCalculator;
 import com.omepikya.commandcenter.launcher.ScreenTimeDataProvider;
 import com.omepikya.commandcenter.TinyChatService;
 
@@ -81,6 +84,8 @@ public class MainActivity
 
     private static final int TINY_SPEECH_REQUEST_CODE = 3101;
 
+    private static final int FOCUS_NOTIFICATIONS_REQUEST_CODE = 42031;
+
     private CommandBrain commandBrain;
 
     private CommandView commandView;
@@ -98,6 +103,12 @@ public class MainActivity
     private ProactiveAssistant proactiveAssistant;
 
     private String pendingCommunicationCommand;
+
+    private int pendingFocusStartMinutes = -1;
+    private int pendingScheduleDaysMask = -1;
+    private int pendingScheduleHour = -1;
+    private int pendingScheduleMinute = -1;
+    private int pendingScheduleDurationMinutes = -1;
 
     private ExecutionControlCenter executionControlCenter;
 
@@ -596,6 +607,7 @@ public class MainActivity
             snapshot.put("lastResultSuccess",
                     lastResult == null ? JSONObject.NULL : lastResult.isSuccess());
             snapshot.put("focus", FocusModeController.snapshot(this));
+            snapshot.put("focusTools", FocusToolsController.snapshot(this));
         } catch (Exception ignored) {
             // Return the fields collected so far; the Web UI remains usable.
         }
@@ -833,6 +845,75 @@ public class MainActivity
         }
 
         @JavascriptInterface
+        public String getFocusToolsSnapshot() {
+            return FocusToolsController.snapshot(MainActivity.this).toString();
+        }
+
+        @JavascriptInterface
+        public void startFocusSession(int durationMinutes) {
+            runOnUiThread(() -> requestOrStartFocusSession(durationMinutes));
+        }
+
+        @JavascriptInterface
+        public void pauseFocusSession() {
+            runOnUiThread(() -> {
+                if (!FocusToolsController.pauseSession(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this,
+                            "There is no running focus session to pause.",
+                            Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void resumeFocusSession() {
+            runOnUiThread(() -> {
+                if (!FocusToolsController.resumeSession(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this,
+                            "There is no paused focus session to resume.",
+                            Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void finishFocusSession() {
+            runOnUiThread(() -> {
+                if (!FocusToolsController.finishSession(MainActivity.this)) {
+                    Toast.makeText(MainActivity.this,
+                            "There is no focus session to finish.",
+                            Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void saveFocusSchedule(
+                int daysMask,
+                int hour,
+                int minute,
+                int durationMinutes
+        ) {
+            runOnUiThread(() -> requestOrSaveFocusSchedule(
+                    daysMask, hour, minute, durationMinutes
+            ));
+        }
+
+        @JavascriptInterface
+        public void disableFocusSchedule() {
+            runOnUiThread(() -> {
+                FocusToolsController.disableSchedule(MainActivity.this);
+                Toast.makeText(MainActivity.this,
+                        "Weekly focus schedule turned off.",
+                        Toast.LENGTH_SHORT).show();
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
         public void openHistory() {
             runOnUiThread(() -> onHistoryRequested());
         }
@@ -941,6 +1022,106 @@ public class MainActivity
                 commandWebView.evaluateJavascript(script, null);
             }
         });
+    }
+
+    private void requestOrStartFocusSession(int durationMinutes) {
+        if (!FocusSessionFormatter.isAllowedDuration(durationMinutes)) {
+            Toast.makeText(this, "Choose a focus duration from 1 to 180 minutes.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingFocusStartMinutes = durationMinutes;
+            pendingScheduleDaysMask = -1;
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    FOCUS_NOTIFICATIONS_REQUEST_CODE
+            );
+            return;
+        }
+
+        startFocusSessionNow(durationMinutes, true);
+    }
+
+    private void startFocusSessionNow(int durationMinutes, boolean notificationsAllowed) {
+        boolean started = FocusToolsController.startSession(this, durationMinutes);
+        if (!started) {
+            Toast.makeText(
+                    this,
+                    "A focus session may already be running, or the timer could not start.",
+                    Toast.LENGTH_LONG
+            ).show();
+        } else if (!notificationsAllowed) {
+            Toast.makeText(
+                    this,
+                    "Focus is running, but Android may hide the completion notification.",
+                    Toast.LENGTH_LONG
+            ).show();
+        } else {
+            Toast.makeText(this, "Focus session started.", Toast.LENGTH_SHORT).show();
+        }
+        publishUiSnapshot();
+    }
+
+    private void requestOrSaveFocusSchedule(
+            int daysMask,
+            int hour,
+            int minute,
+            int durationMinutes
+    ) {
+        if (!FocusScheduleCalculator.isValid(daysMask, hour, minute, durationMinutes)) {
+            Toast.makeText(
+                    this,
+                    "Choose at least one day and a valid time and duration.",
+                    Toast.LENGTH_LONG
+            ).show();
+            return;
+        }
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingFocusStartMinutes = -1;
+            pendingScheduleDaysMask = daysMask;
+            pendingScheduleHour = hour;
+            pendingScheduleMinute = minute;
+            pendingScheduleDurationMinutes = durationMinutes;
+            requestPermissions(
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    FOCUS_NOTIFICATIONS_REQUEST_CODE
+            );
+            return;
+        }
+
+        saveFocusScheduleNow(daysMask, hour, minute, durationMinutes, true);
+    }
+
+    private void saveFocusScheduleNow(
+            int daysMask,
+            int hour,
+            int minute,
+            int durationMinutes,
+            boolean notificationsAllowed
+    ) {
+        boolean saved = FocusToolsController.saveSchedule(
+                this, daysMask, hour, minute, durationMinutes
+        );
+        if (!saved) {
+            Toast.makeText(this, "Couldn't save the weekly focus schedule.",
+                    Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(
+                    this,
+                    notificationsAllowed
+                            ? "Weekly focus schedule saved."
+                            : "Schedule saved. Android may hide completion notifications.",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
+        publishUiSnapshot();
     }
 
     private void openNotificationPolicySettings() {
@@ -2473,6 +2654,27 @@ public class MainActivity
                         false;
             }
 
+            return;
+        }
+
+        if (requestCode == FOCUS_NOTIFICATIONS_REQUEST_CODE) {
+            boolean granted = grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (pendingFocusStartMinutes > 0) {
+                int minutes = pendingFocusStartMinutes;
+                pendingFocusStartMinutes = -1;
+                startFocusSessionNow(minutes, granted);
+            } else if (pendingScheduleDaysMask >= 0) {
+                int days = pendingScheduleDaysMask;
+                int hour = pendingScheduleHour;
+                int minute = pendingScheduleMinute;
+                int duration = pendingScheduleDurationMinutes;
+                pendingScheduleDaysMask = -1;
+                pendingScheduleHour = -1;
+                pendingScheduleMinute = -1;
+                pendingScheduleDurationMinutes = -1;
+                saveFocusScheduleNow(days, hour, minute, duration, granted);
+            }
             return;
         }
 
