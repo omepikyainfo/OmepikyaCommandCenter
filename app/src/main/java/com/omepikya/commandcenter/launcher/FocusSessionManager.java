@@ -69,14 +69,19 @@ public final class FocusSessionManager {
         long remaining = Math.max(0L, getEndAt(app) - System.currentTimeMillis());
         cancelCompletion(app);
 
+        if (remaining == 0L) {
+            prefs(app).edit()
+                    .putString(KEY_STATE, STATE_COMPLETED)
+                    .putLong(KEY_REMAINING, 0L)
+                    .apply();
+            showCompletionNotification(app);
+            return true;
+        }
+
         prefs(app).edit()
                 .putString(KEY_STATE, STATE_PAUSED)
                 .putLong(KEY_REMAINING, remaining)
                 .apply();
-
-        if (remaining == 0L) {
-            completeIfDue(app);
-        }
         return true;
     }
 
