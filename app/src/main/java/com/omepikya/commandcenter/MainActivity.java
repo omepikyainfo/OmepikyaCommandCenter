@@ -4,16 +4,26 @@ import android.Manifest;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.LinearLayout;
 import android.widget.Toast;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.webkit.WebViewAssetLoader;
 
 import com.omepikya.commandcenter.automation.AutomationCore;
 import com.omepikya.commandcenter.automation.AutomationReceiver;
@@ -23,6 +33,7 @@ import com.omepikya.commandcenter.core.CommandBrain;
 import com.omepikya.commandcenter.core.CommandResult;
 import com.omepikya.commandcenter.execution.ExecutionControlCenter;
 import com.omepikya.commandcenter.execution.ExecutionEvent;
+import com.omepikya.commandcenter.execution.ExecutionMonitor;
 import com.omepikya.commandcenter.execution.ExecutionResult;
 import com.omepikya.commandcenter.execution.ExecutionTrace;
 import com.omepikya.commandcenter.planning.CommandPlan;
@@ -45,6 +56,8 @@ import java.text.DateFormat;
 import java.util.List;
 import java.util.Locale;
 
+import org.json.JSONObject;
+
 public class MainActivity
         extends AppCompatActivity
         implements CommandView.Listener,
@@ -59,6 +72,10 @@ public class MainActivity
     private CommandBrain commandBrain;
 
     private CommandView commandView;
+
+    private WebView commandWebView;
+
+    private WebViewAssetLoader webViewAssetLoader;
 
     private VoiceEngine voiceEngine;
 
@@ -291,6 +308,7 @@ public class MainActivity
                             commandView.updateExecutionMonitor(
                                     executionControlCenter.getMonitor()
                             );
+                            publishUiSnapshot();
                         });
                     }
 
@@ -318,6 +336,7 @@ public class MainActivity
                                                 == com.omepikya.commandcenter.execution.ExecutionStatus.CANCELLED
                                 );
                             }
+                            publishUiSnapshot();
                         });
                     }
                 }
@@ -345,8 +364,56 @@ public class MainActivity
                 )
         );
 
+        // The legacy CommandView remains instantiated as a compatibility adapter
+        // for the existing Java command engine. Its visible replacement is Astryx.
+        commandView.getView().setVisibility(View.GONE);
         root.addView(
                 commandView.getView(),
+                new LinearLayout.LayoutParams(0, 0)
+        );
+
+        webViewAssetLoader = new WebViewAssetLoader.Builder()
+                .addPathHandler(
+                        "/assets/",
+                        new WebViewAssetLoader.AssetsPathHandler(this)
+                )
+                .build();
+
+        commandWebView = new WebView(this);
+        commandWebView.setBackgroundColor(0xFF0B0D11);
+        WebSettings webSettings = commandWebView.getSettings();
+        webSettings.setJavaScriptEnabled(true);
+        webSettings.setDomStorageEnabled(true);
+        webSettings.setAllowFileAccess(false);
+        webSettings.setAllowContentAccess(false);
+        webSettings.setSupportZoom(false);
+        webSettings.setDisplayZoomControls(false);
+        webSettings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+
+        commandWebView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(
+                    WebView view,
+                    WebResourceRequest request
+            ) {
+                return webViewAssetLoader.shouldInterceptRequest(request.getUrl());
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view,
+                    WebResourceRequest request
+            ) {
+                Uri uri = request.getUrl();
+                boolean localAsset = "https".equals(uri.getScheme())
+                        && "appassets.androidplatform.net".equals(uri.getHost());
+                return !localAsset;
+            }
+        });
+        commandWebView.addJavascriptInterface(new AndroidBridge(), "OmepikyaAndroid");
+
+        root.addView(
+                commandWebView,
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         0,
@@ -356,6 +423,10 @@ public class MainActivity
 
         setContentView(
                 root
+        );
+
+        commandWebView.loadUrl(
+                "https://appassets.androidplatform.net/assets/astryx-ui/index.html"
         );
 
         proactiveAssistant.setListener(
@@ -456,6 +527,178 @@ public class MainActivity
             );
 
             proactiveAssistant.check();
+        }
+
+        publishUiSnapshot();
+    }
+
+    private JSONObject createUiSnapshot() {
+        JSONObject snapshot = new JSONObject();
+        try {
+            ExecutionMonitor monitor = executionControlCenter == null
+                    ? null
+                    : executionControlCenter.getMonitor();
+            ExecutionResult lastResult = commandBrain == null
+                    ? null
+                    : commandBrain.getLastExecutionResult();
+
+            snapshot.put("brainReady", commandBrain != null);
+            snapshot.put("routerReady", commandBrain != null);
+            snapshot.put("bridgeReady", true);
+            snapshot.put("voiceAvailable", voiceEngine != null);
+            snapshot.put("automationReady", automationCore != null);
+            snapshot.put("executionActive",
+                    executionControlCenter != null && executionControlCenter.isActive());
+            snapshot.put("awaitingConfirmation",
+                    commandBrain != null && commandBrain.isAwaitingConfirmation());
+            snapshot.put("executionState",
+                    monitor == null ? "IDLE" : safeUiText(monitor.getState()));
+            snapshot.put("lastCommand",
+                    monitor != null && !safeUiText(monitor.getCommand()).isEmpty()
+                            ? safeUiText(monitor.getCommand())
+                            : safeUiText(lastSubmittedCommand));
+            snapshot.put("currentStep",
+                    monitor == null ? "" : safeUiText(monitor.getCurrentStep()));
+
+            String monitorMessage = monitor == null ? "" : safeUiText(monitor.getLastMessage());
+            String resultMessage = lastResult == null ? "" : safeUiText(lastResult.getMessage());
+            snapshot.put("lastMessage",
+                    !monitorMessage.isEmpty()
+                            ? monitorMessage
+                            : (!resultMessage.isEmpty() ? resultMessage : "Waiting for a command."));
+            snapshot.put("lastResult", resultMessage);
+            snapshot.put("lastResultSuccess",
+                    lastResult == null ? JSONObject.NULL : lastResult.isSuccess());
+        } catch (Exception ignored) {
+            // Return the fields collected so far; the Web UI remains usable.
+        }
+        return snapshot;
+    }
+
+    private String safeUiText(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private void publishUiSnapshot() {
+        WebView view = commandWebView;
+        if (view == null) {
+            return;
+        }
+
+        String payload = createUiSnapshot().toString();
+        String script = "window.omepikyaUi && window.omepikyaUi.handleNativeEvent("
+                + payload + ");";
+        view.post(() -> {
+            if (commandWebView != null) {
+                commandWebView.evaluateJavascript(script, null);
+            }
+        });
+    }
+
+    /**
+     * Deliberately narrow JavaScript bridge. The UI can call existing app
+     * features, but cannot create arbitrary Intents or invoke reflection.
+     */
+    public final class AndroidBridge {
+
+        @JavascriptInterface
+        public String getSnapshot() {
+            return createUiSnapshot().toString();
+        }
+
+        @JavascriptInterface
+        public void executeCommand(String command) {
+            runOnUiThread(() -> {
+                lastCommandCameFromVoice = false;
+                waitingForVoiceConfirmation = false;
+                if (commandView != null) {
+                    commandView.setCommand(command);
+                }
+                onExecuteCommand(command);
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void planCommand(String command) {
+            runOnUiThread(() -> {
+                if (commandView != null) {
+                    commandView.setCommand(command);
+                }
+                onPlanRequested(command);
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void startVoice() {
+            runOnUiThread(() -> onVoiceRequested());
+        }
+
+        @JavascriptInterface
+        public void cancelExecution() {
+            runOnUiThread(() -> onCancelExecution());
+        }
+
+        @JavascriptInterface
+        public void openTinyChat() {
+            runOnUiThread(() -> onTinyChatRequested());
+        }
+
+        @JavascriptInterface
+        public void openScreenTime() {
+            runOnUiThread(() -> onScreenTimeRequested());
+        }
+
+        @JavascriptInterface
+        public void openFocusModes() {
+            runOnUiThread(() -> onFocusRequested());
+        }
+
+        @JavascriptInterface
+        public void openFocusTimer() {
+            runOnUiThread(() -> startActivity(new Intent(
+                    MainActivity.this,
+                    com.omepikya.commandcenter.launcher.FocusSessionActivity.class
+            )));
+        }
+
+        @JavascriptInterface
+        public void openFocusSchedule() {
+            runOnUiThread(() -> startActivity(new Intent(
+                    MainActivity.this,
+                    com.omepikya.commandcenter.launcher.FocusScheduleActivity.class
+            )));
+        }
+
+        @JavascriptInterface
+        public void openHistory() {
+            runOnUiThread(() -> onHistoryRequested());
+        }
+
+        @JavascriptInterface
+        public void openAutomations() {
+            runOnUiThread(() -> onAutomationsRequested());
+        }
+
+        @JavascriptInterface
+        public void openHelp() {
+            runOnUiThread(() -> onHelpRequested());
+        }
+
+        @JavascriptInterface
+        public void openPhoneSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Settings.ACTION_SETTINGS));
+                } catch (Exception e) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "Unable to open Android Settings.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                }
+            });
         }
     }
 
@@ -2094,6 +2337,14 @@ public class MainActivity
 
             voiceEngine =
                     null;
+        }
+
+        if (commandWebView != null) {
+            commandWebView.removeJavascriptInterface("OmepikyaAndroid");
+            commandWebView.stopLoading();
+            commandWebView.setWebViewClient(null);
+            commandWebView.destroy();
+            commandWebView = null;
         }
 
         super.onDestroy();
