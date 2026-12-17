@@ -1672,7 +1672,7 @@ public class MainActivity
                 },
                 scheduled.get(Calendar.HOUR_OF_DAY),
                 scheduled.get(Calendar.MINUTE),
-                DateFormat.is24HourFormat(this)).show());
+                android.text.format.DateFormat.is24HourFormat(this)).show());
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle("New automation")
@@ -2207,7 +2207,7 @@ public class MainActivity
             value.setMaxLines(2);
             metric.addView(label);
             metric.addView(value, panelParams(6, 0));
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(76), 1);
             if (i > 0) params.leftMargin = dp(7);
             row.addView(metric, params);
         }
