@@ -646,6 +646,27 @@ public class MainActivity
         }
 
         @JavascriptInterface
+        public void confirmPendingCommand(boolean accepted) {
+            runOnUiThread(() -> {
+                if (commandBrain == null || !commandBrain.isAwaitingConfirmation()) {
+                    Toast.makeText(
+                            MainActivity.this,
+                            "There is no pending confirmation.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+                    publishUiSnapshot();
+                    return;
+                }
+                if (accepted) {
+                    onConfirmationAccepted();
+                } else {
+                    onConfirmationRejected();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
         public void openTinyChat() {
             runOnUiThread(() -> onTinyChatRequested());
         }
