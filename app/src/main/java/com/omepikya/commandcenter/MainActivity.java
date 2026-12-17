@@ -1232,39 +1232,60 @@ public class MainActivity
             String command,
             SafetyDecision decision
     ) {
+        String risk = decision.getRisk() == null
+                ? "ELEVATED"
+                : decision.getRisk().name();
 
-        String risk =
-                decision.getRisk() == null
-                        ? "ELEVATED"
-                        : decision.getRisk().name();
+        DialogPanel panel = createDialogPanel(
+                "Confirmation required",
+                "Omepikya is pausing before a sensitive action."
+        );
 
-        new AlertDialog.Builder(this)
-                .setTitle(
-                        "Confirmation Required"
-                )
-                .setMessage(
-                        "Risk: "
-                                + risk
-                                + "\n\n"
-                                + decision.getReason()
-                                + "\n\nCommand:\n"
-                                + command
-                )
-                .setNegativeButton(
-                        "CANCEL",
-                        (dialog, which) ->
-                                commandView.setResult(
-                                        "Command cancelled before execution."
-                                )
-                )
-                .setPositiveButton(
-                        "CONFIRM",
-                        (dialog, which) ->
-                                submitCommandAfterChecks(
-                                        command
-                                )
-                )
-                .show();
+        LinearLayout warning = createPanelCard();
+        warning.setBackground(roundShapeWithBorder(0xFFFFF5E8, 0xFFF4D8AE, dp(17)));
+        TextView riskLabel = panelText("RISK LEVEL  ·  " + risk, 10, 0xFF9A5A00, Typeface.BOLD);
+        riskLabel.setLetterSpacing(0.09f);
+        warning.addView(riskLabel);
+
+        TextView reason = panelText(
+                safeText(decision.getReason()),
+                14,
+                0xFF6F4B21,
+                Typeface.BOLD
+        );
+        reason.setLineSpacing(dp(2), 1.05f);
+        warning.addView(reason, panelParams(7, 0));
+        addPanelCard(panel.body, warning);
+
+        addInfoCard(
+                panel.body,
+                "COMMAND REQUESTED",
+                safeText(command),
+                "Nothing has been executed yet."
+        );
+
+        TextView note = panelText(
+                "Only continue if you understand and intend this action. You can cancel without changing anything.",
+                12,
+                UI_MUTED,
+                Typeface.NORMAL
+        );
+        note.setLineSpacing(dp(2), 1.05f);
+        panel.body.addView(note, panelParams(10, 0));
+
+        Button cancel = actionButton("Cancel action", 0xFFF0F3F8, UI_INK);
+        Button confirm = actionButton("Confirm and continue", UI_ACCENT, Color.WHITE);
+        panel.body.addView(cancel, panelParams(16, 0));
+        panel.body.addView(confirm, panelParams(8, 0));
+
+        cancel.setOnClickListener(v -> {
+            panel.dialog.dismiss();
+            commandView.setResult("Command cancelled before execution.");
+        });
+        confirm.setOnClickListener(v -> {
+            panel.dialog.dismiss();
+            submitCommandAfterChecks(command);
+        });
     }
 
     private void showExecutionDetails() {
