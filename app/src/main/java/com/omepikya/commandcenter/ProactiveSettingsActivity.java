@@ -62,6 +62,7 @@ public class ProactiveSettingsActivity
         root.setOrientation(
                 LinearLayout.VERTICAL
         );
+        root.setBackgroundColor(0xFFF4F6FB);
 
         root.setPadding(
                 dp(20),
@@ -186,11 +187,16 @@ public class ProactiveSettingsActivity
         );
 
         row.setPadding(
-                0,
-                dp(12),
-                0,
-                dp(12)
+                dp(15),
+                dp(14),
+                dp(15),
+                dp(14)
         );
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(0xFFFFFFFF);
+        card.setCornerRadius(dp(16));
+        card.setStroke(dp(1), 0xFFE2E8F2);
+        row.setBackground(card);
 
         Switch toggle =
                 new Switch(
@@ -202,8 +208,9 @@ public class ProactiveSettingsActivity
         );
 
         toggle.setTextSize(
-                17
+                16
         );
+        toggle.setTextColor(0xFF172642);
 
         toggle.setChecked(
                 checked
@@ -242,9 +249,12 @@ public class ProactiveSettingsActivity
                         )
         );
 
-        parent.addView(
-                row
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
         );
+        rowParams.bottomMargin = dp(9);
+        parent.addView(row, rowParams);
     }
 
     private TextView createText(
@@ -265,6 +275,7 @@ public class ProactiveSettingsActivity
         view.setTextSize(
                 size
         );
+        view.setTextColor(bold ? 0xFF172642 : 0xFF71809A);
 
         if (bold) {
 
