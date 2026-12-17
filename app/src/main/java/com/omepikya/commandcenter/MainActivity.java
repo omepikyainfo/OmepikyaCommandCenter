@@ -34,6 +34,7 @@ import com.omepikya.commandcenter.automation.AutomationReceiver;
 import com.omepikya.commandcenter.automation.AutomationTask;
 import com.omepikya.commandcenter.automation.ProactiveAssistant;
 import com.omepikya.commandcenter.core.CommandBrain;
+import com.omepikya.commandcenter.core.CommandDataProvider;
 import com.omepikya.commandcenter.core.CommandResult;
 import com.omepikya.commandcenter.execution.ExecutionControlCenter;
 import com.omepikya.commandcenter.execution.ExecutionEvent;
@@ -909,6 +910,64 @@ public class MainActivity
                 Toast.makeText(MainActivity.this,
                         "Weekly focus schedule turned off.",
                         Toast.LENGTH_SHORT).show();
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public String getHistorySnapshot() {
+            return CommandDataProvider.historySnapshot(commandBrain).toString();
+        }
+
+        @JavascriptInterface
+        public void clearCommandHistory() {
+            runOnUiThread(() -> {
+                if (commandBrain != null && commandBrain.getExecutionHistory() != null) {
+                    commandBrain.getExecutionHistory().clear();
+                    Toast.makeText(MainActivity.this, "Command history cleared.", Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public String getAutomationSnapshot() {
+            return CommandDataProvider.automationSnapshot(automationCore).toString();
+        }
+
+        @JavascriptInterface
+        public void createAutomation(String name, String command, long triggerTime) {
+            runOnUiThread(() -> {
+                if (command == null || command.trim().isEmpty() || command.length() > 2000) {
+                    Toast.makeText(MainActivity.this,
+                            "Enter a command with fewer than 2,000 characters.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String id = automationCore == null
+                        ? null
+                        : automationCore.createTask(name, command, triggerTime);
+                if (id == null) {
+                    Toast.makeText(MainActivity.this,
+                            "Couldn't schedule this automation. Choose a future time and check Android alarm settings.",
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(MainActivity.this, "Automation scheduled.", Toast.LENGTH_SHORT).show();
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void cancelAutomation(String taskId) {
+            runOnUiThread(() -> {
+                boolean cancelled = automationCore != null
+                        && automationCore.cancelTask(taskId);
+                Toast.makeText(
+                        MainActivity.this,
+                        cancelled ? "Automation cancelled." : "Couldn't cancel that automation.",
+                        Toast.LENGTH_SHORT
+                ).show();
                 publishUiSnapshot();
             });
         }
