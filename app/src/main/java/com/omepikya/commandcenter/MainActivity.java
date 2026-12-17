@@ -30,6 +30,7 @@ import androidx.core.content.ContextCompat;
 import androidx.webkit.WebViewAssetLoader;
 
 import com.omepikya.commandcenter.automation.AutomationCore;
+import com.omepikya.commandcenter.automation.ProactiveSettings;
 import com.omepikya.commandcenter.automation.AutomationReceiver;
 import com.omepikya.commandcenter.automation.AutomationTask;
 import com.omepikya.commandcenter.automation.ProactiveAssistant;
@@ -604,6 +605,7 @@ public class MainActivity
                     lastResult == null ? JSONObject.NULL : lastResult.isSuccess());
             snapshot.put("focus", FocusModeController.snapshot(this));
             snapshot.put("focusTools", FocusToolsController.snapshot(this));
+            snapshot.put("proactiveSettings", createProactiveSettingsSnapshot());
         } catch (Exception ignored) {
             // Return the fields collected so far; the Web UI remains usable.
         }
@@ -931,6 +933,43 @@ public class MainActivity
         }
 
         @JavascriptInterface
+        public String getProactiveSettingsSnapshot() {
+            return createProactiveSettingsSnapshot().toString();
+        }
+
+        @JavascriptInterface
+        public void setProactiveSetting(String key, boolean enabled) {
+            runOnUiThread(() -> {
+                ProactiveSettings settings = new ProactiveSettings(MainActivity.this);
+                if ("enabled".equals(key)) {
+                    settings.setEnabled(enabled);
+                } else if ("behavior".equals(key)) {
+                    settings.setBehaviorSuggestionsEnabled(enabled);
+                } else if ("context".equals(key)) {
+                    settings.setContextSuggestionsEnabled(enabled);
+                } else if ("automation".equals(key)) {
+                    settings.setAutomationSuggestionsEnabled(enabled);
+                } else if ("confirmSensitive".equals(key)) {
+                    settings.setConfirmSensitiveActions(enabled);
+                } else {
+                    Toast.makeText(MainActivity.this,
+                            "Unknown Proactive Intelligence setting.",
+                            Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
+        public void resetProactiveSettings() {
+            runOnUiThread(() -> {
+                new ProactiveSettings(MainActivity.this).resetDefaults();
+                publishUiSnapshot();
+            });
+        }
+
+        @JavascriptInterface
         public void createAutomation(String name, String command, long triggerTime) {
             runOnUiThread(() -> {
                 if (command == null || command.trim().isEmpty() || command.length() > 2000) {
@@ -1076,6 +1115,22 @@ public class MainActivity
                 commandWebView.evaluateJavascript(script, null);
             }
         });
+    }
+
+    private JSONObject createProactiveSettingsSnapshot() {
+        JSONObject result = new JSONObject();
+        try {
+            ProactiveSettings settings = new ProactiveSettings(this);
+            result.put("enabled", settings.isEnabled());
+            result.put("behavior", settings.isBehaviorSuggestionsEnabled());
+            result.put("context", settings.isContextSuggestionsEnabled());
+            result.put("automation", settings.isAutomationSuggestionsEnabled());
+            result.put("confirmSensitive", settings.shouldConfirmSensitiveActions());
+            result.put("cooldownMillis", settings.getCooldown());
+        } catch (Exception ignored) {
+            // An empty snapshot keeps the rest of the UI available.
+        }
+        return result;
     }
 
     private void loadUiForIntent(Intent intent) {
