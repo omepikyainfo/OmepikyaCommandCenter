@@ -729,3 +729,236 @@ button { -webkit-tap-highlight-color: transparent; }
   .history-metrics strong { font-size: 20px; }
   .history-time { font-size: 9px; }
 }
+
+
+/* Astryx-powered text-first Android HOME screen. */
+.launcher-app {
+  --launcher-bg: #080a0e;
+  --launcher-text: #f2f4f9;
+  --launcher-muted: #8993a4;
+  --launcher-accent: #c2ceff;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 88% -10%, rgba(111,130,191,.13), transparent 33%),
+    var(--launcher-bg);
+  color: var(--launcher-text);
+}
+.launcher-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  min-height: 58px;
+  padding: 9px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255,255,255,.045);
+  background: rgba(8,10,14,.9);
+  backdrop-filter: blur(18px);
+}
+.launcher-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--launcher-text);
+  padding: 0;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .18em;
+}
+.launcher-brand-symbol {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: var(--launcher-accent);
+  color: #10131c;
+  font-size: 18px;
+  letter-spacing: 0;
+}
+.launcher-header-actions { display: flex; align-items: center; gap: 14px; }
+.launcher-connection {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d6ae71;
+}
+.launcher-connection[data-connected="true"] { background: #8bcfae; }
+.launcher-settings {
+  width: 35px;
+  height: 35px;
+  border: 1px solid #282f3b;
+  border-radius: 12px;
+  background: #141821;
+  color: #ced5e4;
+  font-size: 17px;
+}
+.launcher-main {
+  width: min(100%, 620px);
+  margin: 0 auto;
+  padding: 29px 22px 28px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 31px;
+}
+.launcher-greeting { padding: 2px 1px 0; }
+.launcher-date { margin: 0 0 14px; color: var(--launcher-muted); font-size: 12px; }
+.launcher-greeting h1 {
+  margin: 0;
+  color: var(--launcher-text);
+  font-size: clamp(25px, 7vw, 32px);
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  font-weight: 620;
+}
+.launcher-subtitle { margin: 7px 0 0; color: #969faf; font-size: 13px; }
+.launcher-clock {
+  margin-top: 14px;
+  font-size: clamp(57px, 17vw, 79px);
+  font-weight: 300;
+  letter-spacing: -.075em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #f5f6fb;
+}
+.launcher-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 16px;
+  border: 1px solid #272e3a;
+  border-radius: 17px;
+  background: rgba(20,24,33,.68);
+}
+.launcher-home-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.launcher-home-status-copy { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.launcher-overline {
+  color: #a4b1d5;
+  font-size: 9px;
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: .15em;
+}
+.launcher-home-status-copy strong { color: #e7eaf1; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.launcher-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.launcher-shortcuts button {
+  min-width: 0;
+  min-height: 59px;
+  padding: 9px 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #2b3341;
+  border-radius: 12px;
+  background: #171d28;
+  color: #c4cfee;
+}
+.launcher-shortcuts button span { font-size: 16px; line-height: 1; }
+.launcher-shortcuts button strong { font-size: 9px; font-weight: 650; text-align: center; white-space: nowrap; }
+.launcher-apps-section { display: flex; flex-direction: column; gap: 13px; }
+.launcher-apps-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 0 2px; }
+.launcher-apps-heading h2 { margin: 5px 0 0; font-size: 19px; line-height: 1.25; letter-spacing: -.025em; color: #f1f3f8; }
+.launcher-app-count { color: #828da0; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.launcher-search {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #2e3542;
+  border-radius: 13px;
+  background: #11151d;
+  color: #929db0;
+}
+.launcher-search > span { font-size: 20px; line-height: 1; }
+.launcher-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f1f3f8;
+  font-size: 13px;
+}
+.launcher-search input::placeholder { color: #737f92; }
+.launcher-search:focus-within { border-color: #788bbd; box-shadow: 0 0 0 3px rgba(184,199,255,.1); }
+.launcher-search button {
+  border: 0;
+  background: transparent;
+  color: #aab5c8;
+  font-size: 19px;
+  padding: 0 3px;
+}
+.launcher-app-list { display: flex; flex-direction: column; }
+.launcher-app-item {
+  min-height: 49px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255,255,255,.055);
+}
+.launcher-app-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 49px;
+  border: 0;
+  padding: 0 4px;
+  background: transparent;
+  color: #e2e6ef;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.launcher-app-name:active { color: #c2ceff; }
+.launcher-app-info {
+  min-width: 42px;
+  min-height: 30px;
+  border: 1px solid #2d3543;
+  border-radius: 9px;
+  background: #141922;
+  color: #818da2;
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: .12em;
+}
+.launcher-app-name:focus-visible, .launcher-app-info:focus-visible,
+.launcher-settings:focus-visible, .launcher-brand:focus-visible,
+.launcher-shortcuts button:focus-visible {
+  outline: 2px solid #b8c7ff;
+  outline-offset: 3px;
+}
+.launcher-empty { padding: 24px 4px; color: #939daf; font-size: 12px; text-align: center; }
+.launcher-apps-note { margin: 0; color: #707b8d; font-size: 10px; line-height: 1.45; text-align: center; }
+.launcher-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 24px 4px;
+  border-top: 1px solid rgba(255,255,255,.04);
+  color: #606b7d;
+  font-size: 8px;
+  letter-spacing: .16em;
+  font-weight: 700;
+}
