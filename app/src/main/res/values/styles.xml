@@ -1,21 +1,35 @@
 <resources>
 
-    <!-- Existing command-center theme. -->
-    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
+    <!-- Shared dark design system for the whole Omepikya app. -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.DarkActionBar">
+        <item name="colorPrimary">#101319</item>
+        <item name="colorPrimaryDark">#080A0E</item>
+        <item name="colorAccent">#B8C7FF</item>
+        <item name="android:colorAccent">#B8C7FF</item>
+        <item name="colorButtonNormal">#252A34</item>
+        <item name="android:windowBackground">#0B0D11</item>
+        <item name="android:statusBarColor">#080A0E</item>
+        <item name="android:navigationBarColor">#080A0E</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:textColorPrimary">#F3F4F8</item>
+        <item name="android:textColorSecondary">#A0A6B3</item>
+        <item name="android:fontFamily">sans</item>
     </style>
 
-    <!-- Dedicated edge-to-edge-friendly dark theme for Omepikya Home. -->
+    <!-- Consistent dark surface for launcher, focus and wellbeing screens. -->
     <style name="LauncherTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#0F1115</item>
-        <item name="android:navigationBarColor">#0F1115</item>
-        <item name="android:windowBackground">#0F1115</item>
-        <item name="android:colorAccent">#B2C5FF</item>
+        <item name="android:statusBarColor">#080A0E</item>
+        <item name="android:navigationBarColor">#080A0E</item>
+        <item name="android:windowBackground">#0B0D11</item>
+        <item name="android:colorAccent">#B8C7FF</item>
+        <item name="colorAccent">#B8C7FF</item>
+        <item name="colorButtonNormal">#252A34</item>
+        <item name="android:textColorPrimary">#F3F4F8</item>
+        <item name="android:textColorSecondary">#A0A6B3</item>
     </style>
 
 </resources>
