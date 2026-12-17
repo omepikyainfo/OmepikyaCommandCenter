@@ -1,8 +1,11 @@
 package com.omepikya.commandcenter.launcher;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,6 +20,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 /** A persistent, non-blocking focus timer. */
 public final class FocusSessionActivity extends AppCompatActivity {
+
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 42027;
 
     private static final int BG = Color.rgb(15, 17, 21);
     private static final int SURFACE = Color.rgb(25, 28, 34);
@@ -42,6 +47,7 @@ public final class FocusSessionActivity extends AppCompatActivity {
     private TextView primaryButton;
     private TextView finishButton;
     private int selectedMinutes = 25;
+    private boolean pendingStartAfterNotificationPermission;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -204,12 +210,55 @@ public final class FocusSessionActivity extends AppCompatActivity {
         } else if (FocusSessionManager.STATE_PAUSED.equals(state)) {
             FocusSessionManager.resume(this);
         } else {
-            if (!FocusSessionFormatter.isAllowedDuration(selectedMinutes)
-                    || !FocusSessionManager.start(this, selectedMinutes)) {
-                Toast.makeText(this, "Couldn't start the focus session.", Toast.LENGTH_SHORT).show();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                    && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                pendingStartAfterNotificationPermission = true;
+                requestPermissions(
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                        NOTIFICATION_PERMISSION_REQUEST
+                );
+                return;
             }
+            startSelectedSession();
         }
         updateScreen();
+    }
+
+    private void startSelectedSession() {
+        if (!FocusSessionFormatter.isAllowedDuration(selectedMinutes)
+                || !FocusSessionManager.start(this, selectedMinutes)) {
+            Toast.makeText(this, "Couldn't start the focus session.", Toast.LENGTH_SHORT).show();
+        }
+        updateScreen();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode,
+            @androidx.annotation.NonNull String[] permissions,
+            @androidx.annotation.NonNull int[] grantResults
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode != NOTIFICATION_PERMISSION_REQUEST
+                || !pendingStartAfterNotificationPermission) {
+            return;
+        }
+
+        pendingStartAfterNotificationPermission = false;
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+
+        // Notification permission is optional: the timer still starts if denied.
+        startSelectedSession();
+        if (!granted) {
+            Toast.makeText(
+                    this,
+                    "Focus is running, but Android may hide the completion notification.",
+                    Toast.LENGTH_LONG
+            ).show();
+        }
     }
 
     private void updateScreen() {
