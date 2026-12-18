@@ -552,6 +552,11 @@ public class MainActivity
     }
 
     @Override
+    public void onInsightsRequested() {
+        startActivity(new Intent(this, InsightsActivity.class));
+    }
+
+    @Override
     public void onTinyChatRequested() {
         startActivity(new Intent(this, TinyChatActivity.class));
     }
