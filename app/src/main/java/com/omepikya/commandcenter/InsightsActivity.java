@@ -28,6 +28,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -127,8 +128,11 @@ public class InsightsActivity extends Activity {
 
         page.addView(text("MOST USED APPS", 10, MUTED, Typeface.BOLD), params(22, 8));
         List<Map.Entry<String, Long>> sorted = new ArrayList<>(usage.entrySet());
-        sorted.removeIf(entry -> entry.getValue() == null || entry.getValue() <= 0L
-                || getPackageName().equals(entry.getKey()));
+        for (Iterator<Map.Entry<String, Long>> iterator = sorted.iterator(); iterator.hasNext();) {
+            Map.Entry<String, Long> entry = iterator.next();
+            if (entry.getValue() == null || entry.getValue() <= 0L
+                    || getPackageName().equals(entry.getKey())) iterator.remove();
+        }
         Collections.sort(sorted, (a, b) -> Long.compare(b.getValue(), a.getValue()));
         if (sorted.isEmpty()) {
             LinearLayout empty = card();
@@ -205,7 +209,8 @@ public class InsightsActivity extends Activity {
         barBg.setColor(ACCENT);
         barBg.setCornerRadius(dp(4));
         bar.setBackground(barBg);
-        int width = (int) Math.max(12, Math.round(220d * duration / Math.max(1L, max)));
+        int maxWidth = Math.max(dp(80), getResources().getDisplayMetrics().widthPixels - dp(115));
+        int width = (int) Math.max(dp(12), Math.round(maxWidth * duration / (double) Math.max(1L, max)));
         LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(width, dp(5));
         barParams.topMargin = -dp(5);
         content.addView(bar, barParams);
