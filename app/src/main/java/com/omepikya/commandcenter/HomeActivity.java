@@ -114,6 +114,19 @@ public class HomeActivity extends Activity {
         insights.addView(text("→", 24, ACCENT, Typeface.BOLD));
         insights.setOnClickListener(v -> startActivity(new Intent(this, InsightsActivity.class)));
         page.addView(insights, params(10, 0));
+        LinearLayout assistant = card();
+        assistant.setOrientation(LinearLayout.HORIZONTAL);
+        assistant.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout assistantCopy = new LinearLayout(this);
+        assistantCopy.setOrientation(LinearLayout.VERTICAL);
+        assistantCopy.addView(text("OMEPIKYA ASSISTANT", 9, ACCENT, Typeface.BOLD));
+        assistantCopy.addView(text("Commands, plans & automations", 14, INK, Typeface.BOLD), params(5, 0));
+        assistantCopy.addView(text("Open your command center", 11, MUTED, Typeface.NORMAL), params(3, 0));
+        assistant.addView(assistantCopy, new LinearLayout.LayoutParams(0, -2, 1));
+        assistant.addView(text("↗", 22, ACCENT, Typeface.BOLD));
+        assistant.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)));
+        page.addView(assistant, params(10, 0));
+
 
 
         page.addView(text("YOUR APPS", 10, MUTED, Typeface.BOLD), params(28, 10));
