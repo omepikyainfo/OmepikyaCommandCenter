@@ -2,6 +2,7 @@ package com.omepikya.commandcenter;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -164,6 +165,11 @@ public class FocusActivity extends Activity {
         reset.setOnClickListener(v -> resetSession());
         page.addView(timerCard, params(14, 0));
 
+        Button manageApps = smallButton("Choose apps to block during focus", 0xFFEAF0FF, ACCENT);
+        page.addView(manageApps, params(12, 0));
+        manageApps.setOnClickListener(v -> startActivity(new Intent(this, DistractionControlActivity.class)));
+        page.addView(text("Blocking is optional and works only after you enable Omepikya Focus Access in Android Accessibility settings.", 10, MUTED, Typeface.NORMAL), params(6, 0));
+
         page.addView(text("TODAY", 10, MUTED, Typeface.BOLD), params(24, 10));
         LinearLayout stats = new LinearLayout(this);
         stats.addView(statCard("FOCUS TIME", "0m", 0), new LinearLayout.LayoutParams(0, dp(92), 1));
@@ -199,7 +205,7 @@ public class FocusActivity extends Activity {
         int sessions = prefs.getInt("count_" + today, 0);
         if (getWindow().getDecorView() instanceof android.view.ViewGroup) {
             android.view.ViewGroup root = (android.view.ViewGroup) getWindow().getDecorView();
-            updateTag(root, "stat_0", (minutes / 60) + "m");
+            updateTag(root, "stat_0", minutes + "m");
             updateTag(root, "stat_1", String.valueOf(sessions));
         }
     }
@@ -218,6 +224,7 @@ public class FocusActivity extends Activity {
         if (running) {
             remainingMillis = Math.max(0L, endAtMillis - System.currentTimeMillis());
             running = false;
+            endAtMillis = 0L;
             handler.removeCallbacks(tick);
             persist();
         } else {
@@ -249,6 +256,7 @@ public class FocusActivity extends Activity {
 
     private void resetSession() {
         running = false;
+        endAtMillis = 0L;
         handler.removeCallbacks(tick);
         remainingMillis = selectedMinutes * 60_000L;
         persist();
@@ -266,6 +274,37 @@ public class FocusActivity extends Activity {
         if (timerText == null) return;
         long sec = Math.max(0L, (remainingMillis + 999L) / 1000L);
         timerText.setText(String.format(Locale.getDefault(), "%02d:%02d", sec / 60L, sec % 60L));
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        syncSessionFromPrefs();
+    }
+
+    private void syncSessionFromPrefs() {
+        if (prefs == null || startButton == null) return;
+        handler.removeCallbacks(tick);
+        running = prefs.getBoolean("running", false);
+        selectedMinutes = prefs.getInt("minutes", 25);
+        remainingMillis = prefs.getLong("remaining", selectedMinutes * 60_000L);
+        endAtMillis = prefs.getLong("end_at", 0L);
+        if (running) {
+            remainingMillis = Math.max(0L, endAtMillis - System.currentTimeMillis());
+            if (remainingMillis == 0L) {
+                finishSession();
+                return;
+            }
+            handler.post(tick);
+            stateText.setText("SESSION IN PROGRESS");
+            startButton.setText("Pause session");
+        } else {
+            stateText.setText(remainingMillis > 0L && remainingMillis < selectedMinutes * 60_000L
+                    ? "SESSION PAUSED" : "READY WHEN YOU ARE");
+            startButton.setText(remainingMillis > 0L && remainingMillis < selectedMinutes * 60_000L
+                    ? "Resume focus" : "Start focus");
+        }
+        renderTimer();
+        renderStats();
     }
 
     @Override protected void onDestroy() {

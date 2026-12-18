@@ -72,6 +72,23 @@
         </activity>
 
         <activity
+            android:name=".DistractionControlActivity"
+            android:exported="false" />
+
+        <service
+            android:name=".FocusAccessService"
+            android:label="Omepikya Focus Access"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/focus_accessibility_service" />
+        </service>
+
+        <activity
             android:name=".FocusActivity"
             android:exported="false" />
 
