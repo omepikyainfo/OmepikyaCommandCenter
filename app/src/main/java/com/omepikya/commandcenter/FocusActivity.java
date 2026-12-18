@@ -301,7 +301,7 @@ public class FocusActivity extends Activity {
     private Button smallButton(String label, int bgColor, int fgColor) {
         Button button = new Button(this);
         button.setText(label);
-        button.setTextAllCaps(false);
+        button.setAllCaps(false);
         button.setTextSize(12);
         button.setTextColor(fgColor);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
