@@ -20,6 +20,7 @@
 
     <!-- Exact alarms when the platform requires special access -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
 
     <!-- Android 11+ package visibility for speech recognition services. -->
     <queries>
@@ -70,6 +71,10 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".InsightsActivity"
+            android:exported="false" />
 
         <activity
             android:name=".DistractionControlActivity"

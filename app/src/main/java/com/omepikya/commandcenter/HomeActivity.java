@@ -102,6 +102,19 @@ public class HomeActivity extends Activity {
         focus.addView(arrow);
         focus.setOnClickListener(v -> startActivity(new Intent(this, FocusActivity.class)));
         page.addView(focus, params(24, 0));
+        LinearLayout insights = card();
+        insights.setOrientation(LinearLayout.HORIZONTAL);
+        insights.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout insightCopy = new LinearLayout(this);
+        insightCopy.setOrientation(LinearLayout.VERTICAL);
+        insightCopy.addView(text("YOUR DIGITAL DAY", 9, ACCENT, Typeface.BOLD));
+        insightCopy.addView(text("Screen time & focus insights", 14, INK, Typeface.BOLD), params(5, 0));
+        insightCopy.addView(text("See where your time goes", 11, MUTED, Typeface.NORMAL), params(3, 0));
+        insights.addView(insightCopy, new LinearLayout.LayoutParams(0, -2, 1));
+        insights.addView(text("→", 24, ACCENT, Typeface.BOLD));
+        insights.setOnClickListener(v -> startActivity(new Intent(this, InsightsActivity.class)));
+        page.addView(insights, params(10, 0));
+
 
         page.addView(text("YOUR APPS", 10, MUTED, Typeface.BOLD), params(28, 10));
         search = new EditText(this);
