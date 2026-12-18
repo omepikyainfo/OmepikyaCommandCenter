@@ -36,6 +36,7 @@ public class HomeActivity extends Activity {
     private static final int INK = 0xFF172642;
     private static final int MUTED = 0xFF78849A;
     private static final int ACCENT = 0xFF5268E8;
+    private static final int LINE = 0xFFE4E8F0;
     private final List<ResolveInfo> allApps = new ArrayList<>();
     private LinearLayout appList;
     private EditText search;
