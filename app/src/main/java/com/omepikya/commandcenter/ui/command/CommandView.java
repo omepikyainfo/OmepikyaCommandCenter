@@ -36,6 +36,7 @@ public class CommandView {
         void onExecuteCommand(String command);
         void onVoiceRequested();
         void onTinyChatRequested();
+        void onFocusRequested();
         void onHistoryRequested();
         void onAutomationsRequested();
         void onHelpRequested();
@@ -391,19 +392,20 @@ public class CommandView {
     }
 
     private void showNavigationMenu() {
-        final String[] items = {"New chat", "Command history", "Automations", "Help & supported commands", "Chat with Tiny"};
+        final String[] items = {"Focus mode", "New chat", "Command history", "Automations", "Help & supported commands", "Chat with Tiny"};
         new android.app.AlertDialog.Builder(context)
                 .setTitle("Omepikya")
                 .setItems(items, (dialog, which) -> {
                     if (listener == null) return;
-                    if (which == 0) {
+                    if (which == 0) listener.onFocusRequested();
+                    else if (which == 1) {
                         if (messageList != null) messageList.removeAllViews();
                         setCommand("");
                         setResult("Ready for a new command.");
-                    } else if (which == 1) listener.onHistoryRequested();
-                    else if (which == 2) listener.onAutomationsRequested();
-                    else if (which == 3) listener.onHelpRequested();
-                    else if (which == 4) listener.onTinyChatRequested();
+                    } else if (which == 2) listener.onHistoryRequested();
+                    else if (which == 3) listener.onAutomationsRequested();
+                    else if (which == 4) listener.onHelpRequested();
+                    else if (which == 5) listener.onTinyChatRequested();
                 }).show();
     }
 

@@ -58,6 +58,10 @@
         </receiver>
 
         <activity
+            android:name=".FocusActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".TinyChatActivity"
             android:exported="false" />
 

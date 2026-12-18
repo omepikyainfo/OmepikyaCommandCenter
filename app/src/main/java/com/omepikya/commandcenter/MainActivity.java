@@ -547,6 +547,11 @@ public class MainActivity
     }
 
     @Override
+    public void onFocusRequested() {
+        startActivity(new Intent(this, FocusActivity.class));
+    }
+
+    @Override
     public void onTinyChatRequested() {
         startActivity(new Intent(this, TinyChatActivity.class));
     }
