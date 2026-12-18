@@ -46,6 +46,18 @@ public class FocusActivity extends Activity {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!running) return;
+            // The accessibility blocker can pause this session while this Activity
+            // is in the background, so persisted state remains the source of truth.
+            if (!prefs.getBoolean("running", false)) {
+                running = false;
+                remainingMillis = prefs.getLong("remaining", remainingMillis);
+                endAtMillis = 0L;
+                stateText.setText("SESSION PAUSED");
+                startButton.setText("Resume focus");
+                renderTimer();
+                return;
+            }
+            endAtMillis = prefs.getLong("end_at", endAtMillis);
             remainingMillis = Math.max(0L, endAtMillis - System.currentTimeMillis());
             renderTimer();
             if (remainingMillis <= 0L) finishSession();
