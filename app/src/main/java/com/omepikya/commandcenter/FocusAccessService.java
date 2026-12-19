@@ -161,6 +161,8 @@ public class FocusAccessService extends AccessibilityService {
         android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         long endAt = prefs.getLong("end_at", 0L);
         long remaining = Math.max(0L, endAt - System.currentTimeMillis());
+        long sessionId = prefs.getLong("session_id", 0L);
+        FocusSessionAlarms.cancel(this, sessionId);
         prefs.edit().putBoolean("running", false).putLong("remaining", remaining)
                 .putLong("end_at", 0L).apply();
     }

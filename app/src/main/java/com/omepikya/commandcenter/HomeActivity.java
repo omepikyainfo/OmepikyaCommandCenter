@@ -9,6 +9,9 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.format.DateFormat;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -41,6 +44,15 @@ public class HomeActivity extends Activity {
     private LinearLayout appList;
     private EditText search;
     private PackageManager packageManager;
+    private TextView dateText;
+    private TextView clockText;
+    private final Handler clockHandler = new Handler(Looper.getMainLooper());
+    private final Runnable clockTick = new Runnable() {
+        @Override public void run() {
+            updateClock();
+            clockHandler.postDelayed(this, 30_000L);
+        }
+    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -55,7 +67,27 @@ public class HomeActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        updateClock();
+        clockHandler.removeCallbacks(clockTick);
+        clockHandler.post(clockTick);
         if (appList != null) renderApps(search == null ? "" : search.getText().toString());
+    }
+
+    @Override protected void onPause() {
+        clockHandler.removeCallbacks(clockTick);
+        super.onPause();
+    }
+
+    private void updateClock() {
+        Date now = new Date();
+        if (dateText != null) {
+            dateText.setText(new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault())
+                    .format(now).toUpperCase(Locale.getDefault()));
+        }
+        if (clockText != null) {
+            String pattern = DateFormat.is24HourFormat(this) ? "HH:mm" : "h:mm";
+            clockText.setText(new SimpleDateFormat(pattern, Locale.getDefault()).format(now));
+        }
     }
 
     private void loadApps() {
@@ -81,12 +113,12 @@ public class HomeActivity extends Activity {
         scroll.addView(page);
         setContentView(scroll);
 
-        TextView date = text(new SimpleDateFormat("EEEE, d MMMM", Locale.getDefault())
-                .format(new Date()).toUpperCase(Locale.getDefault()), 10, MUTED, Typeface.BOLD);
-        date.setLetterSpacing(.13f);
-        page.addView(date);
-        TextView clock = text(new SimpleDateFormat("h:mm", Locale.getDefault()).format(new Date()), 48, INK, Typeface.BOLD);
-        page.addView(clock, params(5, 0));
+        dateText = text("", 10, MUTED, Typeface.BOLD);
+        dateText.setLetterSpacing(.13f);
+        page.addView(dateText);
+        clockText = text("", 48, INK, Typeface.BOLD);
+        page.addView(clockText, params(5, 0));
+        updateClock();
         page.addView(text("A little less scrolling. A little more living.", 12, MUTED, Typeface.NORMAL), params(2, 0));
 
         LinearLayout focus = card();

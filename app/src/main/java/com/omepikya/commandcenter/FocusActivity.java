@@ -30,8 +30,7 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * A deliberately quiet focus space: task-first, timer-led and offline.
- * This first release tracks sessions locally; it does not claim to block apps.
+ * A deliberately quiet focus space with local session tracking and optional app blocking.
  */
 public class FocusActivity extends Activity {
     private static final int BG = 0xFFF5F6FA;
@@ -105,7 +104,10 @@ public class FocusActivity extends Activity {
         if (running) {
             remainingMillis = Math.max(0L, endAtMillis - System.currentTimeMillis());
             if (remainingMillis == 0L) {
-                FocusSessionStats.completeIfDue(this, sessionId);
+                if (FocusSessionStats.completeIfDue(this, sessionId)) {
+                    FocusSessionStats.postCompletionNotification(this, selectedMinutes);
+                }
+                FocusSessionAlarms.cancel(this, sessionId);
                 running = false;
                 remainingMillis = 0L;
                 prefs.edit().putBoolean("running", false).putLong("remaining", 0L).putLong("end_at", 0L).apply();
