@@ -1,6 +1,7 @@
 package com.omepikya.commandcenter;
 
 import android.app.Activity;
+import android.app.role.RoleManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -11,6 +12,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Build;
+import android.provider.Settings;
 import android.text.format.DateFormat;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -121,6 +124,24 @@ public class HomeActivity extends Activity {
         updateClock();
         page.addView(text("A little less scrolling. A little more living.", 12, MUTED, Typeface.NORMAL), params(2, 0));
 
+        LinearLayout setup = card();
+        setup.addView(text("OPTIONAL HOME SCREEN", 9, ACCENT, Typeface.BOLD));
+        setup.addView(text("Make Omepikya your home.", 15, INK, Typeface.BOLD), params(5, 0));
+        setup.addView(text("Choose it as your Android Home app to see this quiet screen whenever you press Home. You can switch back in Android Settings.", 11, MUTED, Typeface.NORMAL), params(4, 0));
+        Button setHome = new Button(this);
+        setHome.setText("Set as default Home app");
+        setHome.setAllCaps(false);
+        setHome.setTextSize(12);
+        setHome.setTextColor(Color.WHITE);
+        setHome.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        setHome.setMinHeight(dp(46));
+        GradientDrawable setHomeShape = shape(ACCENT, 0x00FFFFFF, 13);
+        setHome.setBackground(setHomeShape);
+        setup.addView(setHome, params(12, 0));
+        setHome.setOnClickListener(v -> requestHomeRole());
+        page.addView(setup, params(18, 0));
+
+
         LinearLayout focus = card();
         focus.setOrientation(LinearLayout.HORIZONTAL);
         focus.setGravity(Gravity.CENTER_VERTICAL);
@@ -184,6 +205,31 @@ public class HomeActivity extends Activity {
         TextView footer = text("Long press an app icon on your device's normal launcher to manage it. Omepikya Home is optional.", 10, MUTED, Typeface.NORMAL);
         footer.setGravity(Gravity.CENTER);
         page.addView(footer, params(24, 0));
+    }
+
+
+    private void requestHomeRole() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            RoleManager roleManager = (RoleManager) getSystemService(ROLE_SERVICE);
+            if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                if (roleManager.isRoleHeld(RoleManager.ROLE_HOME)) {
+                    android.widget.Toast.makeText(this, "Omepikya is already your Home app.", android.widget.Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                try {
+                    startActivityForResult(
+                            roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME), 4170);
+                    return;
+                } catch (RuntimeException ignored) { }
+            }
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_HOME_SETTINGS));
+        } catch (RuntimeException exception) {
+            android.widget.Toast.makeText(this,
+                    "Open Android Settings and choose Omepikya under Default apps > Home app.",
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private void renderApps(String filter) {
