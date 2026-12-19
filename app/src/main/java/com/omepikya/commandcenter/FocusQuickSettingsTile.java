@@ -38,7 +38,9 @@ public class FocusQuickSettingsTile extends TileService {
                 && prefs.getLong("end_at", 0L) > System.currentTimeMillis();
 
         tile.setLabel("Focus");
-        tile.setSubtitle(active ? "Session active" : "Open Focus Space");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            tile.setSubtitle(active ? "Session active" : "Open Focus Space");
+        }
         tile.setState(active ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.updateTile();
     }
