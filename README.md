@@ -2,6 +2,18 @@
 
 Omepikya Command Center is an Android command-and-control assistant that accepts natural-language text and voice commands and routes them through a safety-aware execution pipeline.
 
+## Focus-first experience
+
+The current redesign also includes an optional focus workflow alongside the command assistant:
+
+- Focus Space with task labels, 15/25/50-minute sessions, pause/resume/reset, and locally stored completed-session totals.
+- A minimalist Android Home option with searchable launchable apps and shortcuts to Focus, Insights, and the command center.
+- Optional app interruption during a live Focus session, controlled by the user-selected app list and the Android Accessibility service.
+- Local screen-time summaries in Insights, available only after the user grants Android Usage Access.
+- An adjustable daily focus target (one, two, or three hours).
+
+See [Focus Mode setup and permissions](docs/FOCUS_MODE.md) before enabling the optional Android access.
+
 ## Current architecture
 
 The current codebase is a unified Phase 9 baseline, not the old Phase 1-only implementation described by earlier documentation.

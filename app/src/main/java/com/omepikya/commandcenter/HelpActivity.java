@@ -44,7 +44,7 @@ public class HelpActivity extends AppCompatActivity {
          */
 
         final int green =
-                Color.rgb(0, 137, 123);
+                Color.rgb(82, 104, 232);
 
         final int darkText =
                 Color.rgb(35, 40, 45);
@@ -56,7 +56,7 @@ public class HelpActivity extends AppCompatActivity {
                 Color.WHITE;
 
         final int lightGreen =
-                Color.rgb(235, 248, 245);
+                Color.rgb(234, 240, 255);
 
         final int lightBlue =
                 Color.rgb(238, 246, 255);
@@ -79,7 +79,7 @@ public class HelpActivity extends AppCompatActivity {
         scrollView.setFillViewport(true);
 
         scrollView.setBackgroundColor(
-                Color.rgb(250, 250, 250)
+                Color.rgb(244, 246, 251)
         );
 
         LinearLayout root =
@@ -1449,9 +1449,9 @@ public class HelpActivity extends AppCompatActivity {
         background.setStroke(
                 dp(1),
                 Color.rgb(
-                        225,
-                        230,
-                        230
+                        226,
+                        232,
+                        242
                 )
         );
 
@@ -1494,9 +1494,9 @@ public class HelpActivity extends AppCompatActivity {
         background.setStroke(
                 dp(1),
                 Color.rgb(
-                        228,
-                        230,
-                        232
+                        226,
+                        232,
+                        242
                 )
         );
 
@@ -1666,9 +1666,9 @@ public class HelpActivity extends AppCompatActivity {
         background.setStroke(
                 dp(1),
                 Color.rgb(
+                        226,
                         232,
-                        234,
-                        236
+                        242
                 )
         );
 
@@ -1771,9 +1771,9 @@ public class HelpActivity extends AppCompatActivity {
         background.setStroke(
                 dp(1),
                 Color.rgb(
-                        238,
+                        226,
                         232,
-                        218
+                        242
                 )
         );
 
