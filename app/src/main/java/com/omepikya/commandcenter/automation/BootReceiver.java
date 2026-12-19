@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import com.omepikya.commandcenter.FocusSessionAlarms;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -39,6 +41,9 @@ public class BootReceiver extends BroadcastReceiver {
             try {
                 AutomationCore core = new AutomationCore(appContext);
                 core.restoreAlarms();
+                if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+                    FocusSessionAlarms.restoreActiveSession(appContext);
+                }
             } catch (Exception ignored) {
                 // Boot restoration must never prevent Android from completing boot.
             } finally {

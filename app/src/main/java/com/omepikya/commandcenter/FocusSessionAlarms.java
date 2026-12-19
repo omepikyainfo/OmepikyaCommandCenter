@@ -12,6 +12,32 @@ public final class FocusSessionAlarms {
 
     private FocusSessionAlarms() { }
 
+    /** Restores the active focus end alarm after a normal device reboot. */
+    public static void restoreActiveSession(Context context) {
+        android.content.SharedPreferences prefs =
+                context.getSharedPreferences("omepikya_focus", Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("running", false)) return;
+
+        long sessionId = prefs.getLong("session_id", 0L);
+        long endAtMillis = prefs.getLong("end_at", 0L);
+        if (sessionId <= 0L || endAtMillis <= 0L) {
+            prefs.edit().putBoolean("running", false)
+                    .putLong("remaining", 0L).putLong("end_at", 0L).apply();
+            return;
+        }
+
+        if (endAtMillis <= System.currentTimeMillis()) {
+            int minutes = prefs.getInt("minutes", 25);
+            if (FocusSessionStats.completeIfDue(context, sessionId)) {
+                FocusSessionStats.postCompletionNotification(context, minutes);
+            }
+            cancel(context, sessionId);
+        } else {
+            schedule(context, endAtMillis, sessionId);
+        }
+    }
+
+
     public static void schedule(Context context, long endAtMillis, long sessionId) {
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (manager == null || sessionId <= 0L) return;
