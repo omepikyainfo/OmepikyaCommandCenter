@@ -33,6 +33,8 @@ import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Optional minimalist Android home screen. The user explicitly chooses it
@@ -46,6 +48,8 @@ public class HomeActivity extends Activity {
     private static final int LINE = 0xFFE4E8F0;
     private final List<ResolveInfo> allApps = new ArrayList<>();
     private LinearLayout appList;
+    private LinearLayout pinnedList;
+    private final Set<String> pinnedPackages = new HashSet<>();
     private EditText search;
     private PackageManager packageManager;
     private TextView dateText;
@@ -65,6 +69,8 @@ public class HomeActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         packageManager = getPackageManager();
+        pinnedPackages.addAll(getSharedPreferences("omepikya_home", MODE_PRIVATE)
+                .getStringSet("pinned_apps", Collections.emptySet()));
         loadApps();
         buildUi();
     }
@@ -194,6 +200,11 @@ public class HomeActivity extends Activity {
         search.setBackground(shape(Color.WHITE, LINE, 15));
         page.addView(search, params(0, 12));
 
+        page.addView(text("PINNED", 10, MUTED, Typeface.BOLD), params(4, 8));
+        pinnedList = new LinearLayout(this);
+        pinnedList.setOrientation(LinearLayout.VERTICAL);
+        page.addView(pinnedList, params(0, 12));
+
         appList = new LinearLayout(this);
         appList.setOrientation(LinearLayout.VERTICAL);
         page.addView(appList);
@@ -236,33 +247,28 @@ public class HomeActivity extends Activity {
     private void renderApps(String filter) {
         if (appList == null) return;
         appList.removeAllViews();
+        pinnedList.removeAllViews();
         String q = filter == null ? "" : filter.trim().toLowerCase(Locale.getDefault());
+        int pinnedShown = 0;
+        Set<String> renderedPinned = new HashSet<>();
+        for (ResolveInfo info : allApps) {
+            String pkg = info.activityInfo.packageName;
+            if (!pinnedPackages.contains(pkg) || !renderedPinned.add(pkg)) continue;
+            String label = info.loadLabel(packageManager).toString();
+            if (!label.toLowerCase(Locale.getDefault()).contains(q)) continue;
+            addAppRow(pinnedList, info, label, true);
+            pinnedShown++;
+        }
+        if (pinnedShown == 0) {
+            TextView emptyPinned = text("Long-press any app below to pin it here.", 10, MUTED, Typeface.NORMAL);
+            pinnedList.addView(emptyPinned, params(0, 6));
+        }
+
         int shown = 0;
         for (ResolveInfo info : allApps) {
             String label = info.loadLabel(packageManager).toString();
             if (!label.toLowerCase(Locale.getDefault()).contains(q)) continue;
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(10), dp(9), dp(12), dp(9));
-            row.setBackground(shape(Color.WHITE, 0x00FFFFFF, 15));
-            Drawable icon = info.loadIcon(packageManager);
-            if (icon != null) {
-                android.widget.ImageView image = new android.widget.ImageView(this);
-                image.setImageDrawable(icon);
-                row.addView(image, new LinearLayout.LayoutParams(dp(38), dp(38)));
-            }
-            TextView name = text(label, 14, INK, Typeface.BOLD);
-            LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, -2, 1);
-            nameParams.leftMargin = dp(13);
-            row.addView(name, nameParams);
-            TextView open = text("OPEN", 9, ACCENT, Typeface.BOLD);
-            open.setLetterSpacing(.08f);
-            row.addView(open);
-            row.setOnClickListener(v -> {
-                Intent launch = packageManager.getLaunchIntentForPackage(info.activityInfo.packageName);
-                if (launch != null) startActivity(launch);
-            });
-            appList.addView(row, params(0, 5));
+            addAppRow(appList, info, label, pinnedPackages.contains(info.activityInfo.packageName));
             shown++;
         }
         if (shown == 0) {
@@ -270,6 +276,43 @@ public class HomeActivity extends Activity {
             empty.setGravity(Gravity.CENTER);
             appList.addView(empty, params(18, 18));
         }
+    }
+
+    private void addAppRow(LinearLayout parent, ResolveInfo info, String label, boolean pinned) {
+        String packageName = info.activityInfo.packageName;
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(10), dp(9), dp(12), dp(9));
+        row.setBackground(shape(Color.WHITE, 0x00FFFFFF, 15));
+        Drawable icon = info.loadIcon(packageManager);
+        if (icon != null) {
+            android.widget.ImageView image = new android.widget.ImageView(this);
+            image.setImageDrawable(icon);
+            row.addView(image, new LinearLayout.LayoutParams(dp(38), dp(38)));
+        }
+        TextView name = text(label, 14, INK, Typeface.BOLD);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, -2, 1);
+        nameParams.leftMargin = dp(13);
+        row.addView(name, nameParams);
+        TextView pin = text(pinned ? "★" : "☆", 19, ACCENT, Typeface.BOLD);
+        pin.setContentDescription(pinned ? "Pinned app" : "Not pinned");
+        row.addView(pin);
+        row.setOnClickListener(v -> {
+            Intent launch = packageManager.getLaunchIntentForPackage(packageName);
+            if (launch != null) startActivity(launch);
+        });
+        row.setOnLongClickListener(v -> {
+            if (pinnedPackages.contains(packageName)) pinnedPackages.remove(packageName);
+            else pinnedPackages.add(packageName);
+            getSharedPreferences("omepikya_home", MODE_PRIVATE).edit()
+                    .putStringSet("pinned_apps", new HashSet<>(pinnedPackages)).apply();
+            renderApps(search == null ? "" : search.getText().toString());
+            android.widget.Toast.makeText(this,
+                    pinnedPackages.contains(packageName) ? label + " pinned" : label + " unpinned",
+                    android.widget.Toast.LENGTH_SHORT).show();
+            return true;
+        });
+        parent.addView(row, params(0, 5));
     }
 
     private LinearLayout card() {
