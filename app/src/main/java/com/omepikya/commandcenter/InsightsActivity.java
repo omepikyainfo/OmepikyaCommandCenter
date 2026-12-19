@@ -161,8 +161,8 @@ public class InsightsActivity extends Activity {
             maxDay = Math.max(maxDay, dailyMinutes[i]);
         }
 
-        LinearLayout weekCard = card();
-        weekCard.addView(text("LAST 7 DAYS", 9, ACCENT, Typeface.BOLD));
+        LinearLayout weekTrendCard = card();
+        weekTrendCard.addView(text("LAST 7 DAYS · FOCUS TIME", 9, ACCENT, Typeface.BOLD));
         LinearLayout weekChart = new LinearLayout(this);
         weekChart.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         weekChart.setOrientation(LinearLayout.HORIZONTAL);
@@ -187,16 +187,16 @@ public class InsightsActivity extends Activity {
             TextView dayLabel = text(dayLabels[i], 8, MUTED, Typeface.BOLD);
             dayLabel.setGravity(Gravity.CENTER);
             column.addView(dayLabel, new LinearLayout.LayoutParams(-1, dp(16)));
-            weekChart.addView(column, new LinearLayout.LayoutParams(0, dp(76), 1));
+            weekChart.addView(column, new LinearLayout.LayoutParams(0, dp(90), 1));
         }
-        weekCard.addView(weekChart, params(12, 0));
-        weekCard.addView(text(formatDuration(weekTotal) + " focused  ·  " + weekSessions + " sessions",
+        weekTrendCard.addView(weekChart, params(12, 0));
+        weekTrendCard.addView(text(formatDuration(weekTotal) + " focused  ·  " + weekSessions + " sessions",
                 10, MUTED, Typeface.NORMAL), params(6, 0));
-        page.addView(weekCard, params(10, 0));
+        page.addView(weekTrendCard, params(10, 0));
 
 
-        LinearLayout weekCard = card();
-        weekCard.addView(text("LAST 7 DAYS", 9, ACCENT, Typeface.BOLD));
+        LinearLayout dailyGoalCard = card();
+        dailyGoalCard.addView(text("DAILY GOAL TRACKER", 9, ACCENT, Typeface.BOLD));
         Calendar weekStart = (Calendar) today.clone();
         weekStart.add(Calendar.DAY_OF_YEAR, -6);
         for (int dayIndex = 0; dayIndex < 7; dayIndex++) {
@@ -222,9 +222,9 @@ public class InsightsActivity extends Activity {
             TextView dayValue = text(formatMinutes(minutes), 10, INK, Typeface.BOLD);
             dayValue.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
             dayRow.addView(dayValue, new LinearLayout.LayoutParams(dp(58), -2));
-            weekCard.addView(dayRow, params(10, 0));
+            dailyGoalCard.addView(dayRow, params(10, 0));
         }
-        page.addView(weekCard, params(10, 0));
+        page.addView(dailyGoalCard, params(10, 0));
 
         page.addView(text("SCREEN TIME", 10, MUTED, Typeface.BOLD), params(24, 8));
         if (!hasUsageAccess()) {
