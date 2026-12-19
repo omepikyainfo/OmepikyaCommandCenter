@@ -192,7 +192,11 @@ public class FocusActivity extends Activity {
                 if (running) return;
                 selectedMinutes = mins;
                 remainingMillis = mins * 60_000L;
-                prefs.edit().putInt("minutes", mins).putLong("remaining", remainingMillis).apply();
+                String savedTask = taskInput == null
+                        ? prefs.getString("task", "")
+                        : taskInput.getText().toString();
+                prefs.edit().putString("task", savedTask).putInt("minutes", mins)
+                        .putLong("remaining", remainingMillis).apply();
                 buildUi();
                 renderStats();
                 renderTimer();
