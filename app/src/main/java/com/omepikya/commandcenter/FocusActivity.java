@@ -1,6 +1,12 @@
 package com.omepikya.commandcenter;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.content.SharedPreferences;
 import android.content.Intent;
 import android.graphics.Color;
@@ -43,6 +49,8 @@ public class FocusActivity extends Activity {
     private long remainingMillis = 25 * 60 * 1000L;
     private long endAtMillis;
     private boolean running;
+    private long sessionId;
+    private Button exactAlarmButton;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!running) return;
@@ -52,9 +60,18 @@ public class FocusActivity extends Activity {
                 running = false;
                 remainingMillis = prefs.getLong("remaining", remainingMillis);
                 endAtMillis = 0L;
-                stateText.setText("SESSION PAUSED");
-                startButton.setText("Resume focus");
+                boolean completed = sessionId > 0L
+                        && prefs.getLong("last_completed_session_id", -1L) == sessionId;
+                if (completed) {
+                    remainingMillis = 0L;
+                    stateText.setText("SESSION COMPLETE");
+                    startButton.setText("Start another session");
+                } else {
+                    stateText.setText("SESSION PAUSED");
+                    startButton.setText("Resume focus");
+                }
                 renderTimer();
+                renderStats();
                 return;
             }
             endAtMillis = prefs.getLong("end_at", endAtMillis);
@@ -76,6 +93,7 @@ public class FocusActivity extends Activity {
         buildUi();
         renderStats();
         renderTimer();
+        updateExactAlarmButton();
     }
 
     private void restoreSession() {
@@ -83,11 +101,14 @@ public class FocusActivity extends Activity {
         selectedMinutes = prefs.getInt("minutes", 25);
         remainingMillis = prefs.getLong("remaining", selectedMinutes * 60_000L);
         endAtMillis = prefs.getLong("end_at", 0L);
+        sessionId = prefs.getLong("session_id", 0L);
         if (running) {
             remainingMillis = Math.max(0L, endAtMillis - System.currentTimeMillis());
             if (remainingMillis == 0L) {
+                FocusSessionStats.completeIfDue(this, sessionId);
                 running = false;
-                prefs.edit().putBoolean("running", false).putLong("remaining", 0L).apply();
+                remainingMillis = 0L;
+                prefs.edit().putBoolean("running", false).putLong("remaining", 0L).putLong("end_at", 0L).apply();
             } else handler.post(tick);
         }
     }
@@ -175,6 +196,9 @@ public class FocusActivity extends Activity {
         Button reset = smallButton("Reset timer", 0xFFF0F2F7, INK);
         timerCard.addView(reset, new LinearLayout.LayoutParams(-1, dp(44)));
         reset.setOnClickListener(v -> resetSession());
+        exactAlarmButton = smallButton("Enable on-time finish alerts", 0xFFEAF0FF, ACCENT);
+        timerCard.addView(exactAlarmButton, new LinearLayout.LayoutParams(-1, dp(44)));
+        exactAlarmButton.setOnClickListener(v -> requestExactAlarmAccess());
         page.addView(timerCard, params(14, 0));
 
         Button manageApps = smallButton("Choose apps to block during focus", 0xFFEAF0FF, ACCENT);
@@ -238,12 +262,20 @@ public class FocusActivity extends Activity {
             running = false;
             endAtMillis = 0L;
             handler.removeCallbacks(tick);
+            FocusSessionAlarms.cancel(this, sessionId);
             persist();
         } else {
-            if (remainingMillis <= 0L) remainingMillis = selectedMinutes * 60_000L;
+            if (remainingMillis <= 0L
+                    || sessionId == 0L
+                    || sessionId == prefs.getLong("last_completed_session_id", -1L)) {
+                remainingMillis = selectedMinutes * 60_000L;
+                sessionId = System.currentTimeMillis();
+            }
             endAtMillis = System.currentTimeMillis() + remainingMillis;
             running = true;
             persist();
+            FocusSessionAlarms.schedule(this, endAtMillis, sessionId);
+            requestNotificationPermission();
             handler.post(tick);
         }
         startButton.setText(running ? "Pause session" : "Resume focus");
@@ -254,13 +286,13 @@ public class FocusActivity extends Activity {
     private void finishSession() {
         running = false;
         remainingMillis = 0L;
+        endAtMillis = 0L;
         handler.removeCallbacks(tick);
-        String today = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
-        long old = prefs.getLong("day_" + today, 0L);
-        int count = prefs.getInt("count_" + today, 0);
+        FocusSessionAlarms.cancel(this, sessionId);
+        boolean newlyCompleted = FocusSessionStats.completeIfDue(this, sessionId);
+        if (newlyCompleted) FocusSessionStats.postCompletionNotification(this, selectedMinutes);
         prefs.edit().putBoolean("running", false).putLong("remaining", 0L)
-                .putLong("day_" + today, old + selectedMinutes)
-                .putInt("count_" + today, count + 1).apply();
+                .putLong("end_at", 0L).apply();
         stateText.setText("SESSION COMPLETE");
         startButton.setText("Start another session");
         renderStats();
@@ -269,6 +301,8 @@ public class FocusActivity extends Activity {
     private void resetSession() {
         running = false;
         endAtMillis = 0L;
+        FocusSessionAlarms.cancel(this, sessionId);
+        sessionId = 0L;
         handler.removeCallbacks(tick);
         remainingMillis = selectedMinutes * 60_000L;
         persist();
@@ -279,7 +313,8 @@ public class FocusActivity extends Activity {
 
     private void persist() {
         prefs.edit().putBoolean("running", running).putLong("remaining", remainingMillis)
-                .putLong("end_at", endAtMillis).putInt("minutes", selectedMinutes).apply();
+                .putLong("end_at", endAtMillis).putInt("minutes", selectedMinutes)
+                .putLong("session_id", sessionId).apply();
     }
 
     private void renderTimer() {
@@ -300,6 +335,7 @@ public class FocusActivity extends Activity {
         selectedMinutes = prefs.getInt("minutes", 25);
         remainingMillis = prefs.getLong("remaining", selectedMinutes * 60_000L);
         endAtMillis = prefs.getLong("end_at", 0L);
+        sessionId = prefs.getLong("session_id", 0L);
         if (running) {
             remainingMillis = Math.max(0L, endAtMillis - System.currentTimeMillis());
             if (remainingMillis == 0L) {
@@ -310,13 +346,56 @@ public class FocusActivity extends Activity {
             stateText.setText("SESSION IN PROGRESS");
             startButton.setText("Pause session");
         } else {
-            stateText.setText(remainingMillis > 0L && remainingMillis < selectedMinutes * 60_000L
-                    ? "SESSION PAUSED" : "READY WHEN YOU ARE");
-            startButton.setText(remainingMillis > 0L && remainingMillis < selectedMinutes * 60_000L
-                    ? "Resume focus" : "Start focus");
+            boolean completed = sessionId > 0L
+                    && prefs.getLong("last_completed_session_id", -1L) == sessionId;
+            if (completed) {
+                remainingMillis = 0L;
+                stateText.setText("SESSION COMPLETE");
+                startButton.setText("Start another session");
+            } else {
+                boolean paused = remainingMillis > 0L && remainingMillis < selectedMinutes * 60_000L;
+                stateText.setText(paused ? "SESSION PAUSED" : "READY WHEN YOU ARE");
+                startButton.setText(paused ? "Resume focus" : "Start focus");
+            }
         }
         renderTimer();
         renderStats();
+        updateExactAlarmButton();
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 9033);
+        }
+    }
+
+    private void requestExactAlarmAccess() {
+        if (Build.VERSION.SDK_INT < 31) return;
+        AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (manager != null && manager.canScheduleExactAlarms()) {
+            Toast.makeText(this, "On-time finish alerts are already enabled.", Toast.LENGTH_SHORT).show();
+            updateExactAlarmButton();
+            return;
+        }
+        try {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                    Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception exception) {
+            Toast.makeText(this, "Open Android Settings > Apps > Special app access > Alarms & reminders.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void updateExactAlarmButton() {
+        if (exactAlarmButton == null) return;
+        if (Build.VERSION.SDK_INT < 31) {
+            exactAlarmButton.setVisibility(View.GONE);
+            return;
+        }
+        AlarmManager manager = (AlarmManager) getSystemService(ALARM_SERVICE);
+        boolean allowed = manager != null && manager.canScheduleExactAlarms();
+        exactAlarmButton.setVisibility(allowed ? View.GONE : View.VISIBLE);
     }
 
     @Override protected void onDestroy() {

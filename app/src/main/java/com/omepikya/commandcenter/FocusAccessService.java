@@ -54,7 +54,7 @@ public class FocusAccessService extends AccessibilityService {
         CharSequence packageName = event.getPackageName();
         if (packageName == null) return;
         String current = packageName.toString();
-        if (getPackageName().equals(current)) return;
+        if (getPackageName().equals(current)) { removeBlocker(); return; }
 
         if (!isFocusSessionActive()) {
             removeBlocker();
@@ -143,8 +143,7 @@ public class FocusAccessService extends AccessibilityService {
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.CENTER;
         try {
