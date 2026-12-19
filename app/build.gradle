@@ -33,6 +33,10 @@ android {
 
     buildTypes {
         debug {
+            // Keep test builds side-by-side with the existing production package.
+            // This avoids uninstalling an installed copy just to test a fresh CI debug key.
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
             minifyEnabled false
         }
         release {
