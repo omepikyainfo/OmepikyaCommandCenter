@@ -426,7 +426,7 @@ public class FocusActivity extends Activity {
         if (!selected) {
             notificationAccessStatus.setText("Off. Your phone's notification settings stay unchanged.");
         } else if (granted) {
-            notificationAccessStatus.setText("Access granted. Priority interruptions are allowed by your Android DND rules.");
+            notificationAccessStatus.setText("Access granted. Normal mode switches to Priority; any existing DND mode is left unchanged.");
         } else {
             notificationAccessStatus.setText("Needs Do Not Disturb access from Android Settings. Not active yet.");
         }
