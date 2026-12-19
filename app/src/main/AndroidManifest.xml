@@ -91,6 +91,18 @@
             android:name=".DistractionControlActivity"
             android:exported="false" />
 
+
+        <service
+            android:name=".FocusQuickSettingsTile"
+            android:label="Focus"
+            android:icon="@drawable/ic_focus_qs"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".FocusAccessService"
             android:label="Omepikya Focus Access"
