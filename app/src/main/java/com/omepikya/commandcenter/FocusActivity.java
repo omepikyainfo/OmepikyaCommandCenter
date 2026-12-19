@@ -3,6 +3,7 @@ package com.omepikya.commandcenter;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;
+import android.app.NotificationManager;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -23,6 +24,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -51,6 +53,9 @@ public class FocusActivity extends Activity {
     private boolean running;
     private long sessionId;
     private Button exactAlarmButton;
+    private Switch silenceNotificationsSwitch;
+    private TextView notificationAccessStatus;
+    private Button notificationAccessButton;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!running) return;
@@ -204,6 +209,42 @@ public class FocusActivity extends Activity {
         exactAlarmButton.setOnClickListener(v -> requestExactAlarmAccess());
         page.addView(timerCard, params(14, 0));
 
+        LinearLayout notificationCard = card();
+        notificationCard.addView(text("QUIET HOURS", 10, ACCENT, Typeface.BOLD));
+        LinearLayout notificationRow = new LinearLayout(this);
+        notificationRow.setOrientation(LinearLayout.HORIZONTAL);
+        notificationRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout notificationCopy = new LinearLayout(this);
+        notificationCopy.setOrientation(LinearLayout.VERTICAL);
+        notificationCopy.addView(text("Silence notifications", 14, INK, Typeface.BOLD));
+        notificationCopy.addView(text("Use Android Priority mode only while this timer runs.", 10, MUTED, Typeface.NORMAL), params(3, 0));
+        notificationRow.addView(notificationCopy, new LinearLayout.LayoutParams(0, -2, 1));
+        silenceNotificationsSwitch = new Switch(this);
+        silenceNotificationsSwitch.setChecked(prefs.getBoolean("silence_notifications", false));
+        silenceNotificationsSwitch.setContentDescription("Silence notifications during focus sessions");
+        notificationRow.addView(silenceNotificationsSwitch);
+        notificationCard.addView(notificationRow);
+        notificationAccessStatus = text("", 10, MUTED, Typeface.NORMAL);
+        notificationCard.addView(notificationAccessStatus, params(8, 0));
+        notificationAccessButton = smallButton("Open Do Not Disturb access settings", 0xFFEAF0FF, ACCENT);
+        notificationCard.addView(notificationAccessButton, params(8, 0));
+        notificationAccessButton.setOnClickListener(v -> requestNotificationPolicyAccess());
+        silenceNotificationsSwitch.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean("silence_notifications", checked).apply();
+            if (checked) {
+                if (FocusNotificationSilencer.hasAccess(this)) {
+                    if (running) FocusNotificationSilencer.applyForSession(this, sessionId);
+                } else {
+                    requestNotificationPolicyAccess();
+                }
+            } else {
+                FocusNotificationSilencer.restore(this, sessionId);
+            }
+            updateNotificationSilencingUi();
+        });
+        page.addView(notificationCard, params(12, 0));
+
+
         Button manageApps = smallButton("Choose apps to block during focus", 0xFFEAF0FF, ACCENT);
         page.addView(manageApps, params(12, 0));
         manageApps.setOnClickListener(v -> startActivity(new Intent(this, DistractionControlActivity.class)));
@@ -266,6 +307,7 @@ public class FocusActivity extends Activity {
             endAtMillis = 0L;
             handler.removeCallbacks(tick);
             FocusSessionAlarms.cancel(this, sessionId);
+            FocusNotificationSilencer.restore(this, sessionId);
             persist();
         } else {
             if (remainingMillis <= 0L
@@ -278,6 +320,9 @@ public class FocusActivity extends Activity {
             running = true;
             persist();
             FocusSessionAlarms.schedule(this, endAtMillis, sessionId);
+            if (prefs.getBoolean("silence_notifications", false)) {
+                FocusNotificationSilencer.applyForSession(this, sessionId);
+            }
             requestNotificationPermission();
             handler.post(tick);
         }
@@ -293,6 +338,7 @@ public class FocusActivity extends Activity {
         handler.removeCallbacks(tick);
         FocusSessionAlarms.cancel(this, sessionId);
         boolean newlyCompleted = FocusSessionStats.completeIfDue(this, sessionId);
+        FocusNotificationSilencer.restore(this, sessionId);
         if (newlyCompleted) FocusSessionStats.postCompletionNotification(this, selectedMinutes);
         prefs.edit().putBoolean("running", false).putLong("remaining", 0L)
                 .putLong("end_at", 0L).apply();
@@ -305,6 +351,7 @@ public class FocusActivity extends Activity {
         running = false;
         endAtMillis = 0L;
         FocusSessionAlarms.cancel(this, sessionId);
+        FocusNotificationSilencer.restore(this, sessionId);
         sessionId = 0L;
         handler.removeCallbacks(tick);
         remainingMillis = selectedMinutes * 60_000L;
@@ -364,6 +411,50 @@ public class FocusActivity extends Activity {
         renderTimer();
         renderStats();
         updateExactAlarmButton();
+        updateNotificationSilencingUi();
+        if (running && prefs.getBoolean("silence_notifications", false)) {
+            FocusNotificationSilencer.applyForSession(this, sessionId);
+        }
+    }
+
+    private void updateNotificationSilencingUi() {
+        if (notificationAccessStatus == null || notificationAccessButton == null
+                || silenceNotificationsSwitch == null) return;
+        boolean selected = prefs.getBoolean("silence_notifications", false);
+        boolean granted = FocusNotificationSilencer.hasAccess(this);
+        notificationAccessButton.setVisibility(selected && !granted ? View.VISIBLE : View.GONE);
+        if (!selected) {
+            notificationAccessStatus.setText("Off. Your phone's notification settings stay unchanged.");
+        } else if (granted) {
+            notificationAccessStatus.setText("Access granted. Priority interruptions are allowed by your Android DND rules.");
+        } else {
+            notificationAccessStatus.setText("Needs Do Not Disturb access from Android Settings. Not active yet.");
+        }
+        silenceNotificationsSwitch.setOnCheckedChangeListener(null);
+        silenceNotificationsSwitch.setChecked(selected);
+        silenceNotificationsSwitch.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean("silence_notifications", checked).apply();
+            if (checked) {
+                if (FocusNotificationSilencer.hasAccess(this)) {
+                    if (running) FocusNotificationSilencer.applyForSession(this, sessionId);
+                } else {
+                    requestNotificationPolicyAccess();
+                }
+            } else {
+                FocusNotificationSilencer.restore(this, sessionId);
+            }
+            updateNotificationSilencingUi();
+        });
+    }
+
+    private void requestNotificationPolicyAccess() {
+        try {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
+        } catch (Exception exception) {
+            Toast.makeText(this,
+                    "Open Android Settings > Sound & vibration > Do Not Disturb > Apps.",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void requestNotificationPermission() {

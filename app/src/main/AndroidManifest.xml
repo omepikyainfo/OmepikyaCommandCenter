@@ -21,6 +21,7 @@
     <!-- Exact alarms when the platform requires special access -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <!-- Android 11+ package visibility for speech recognition services. -->
     <queries>

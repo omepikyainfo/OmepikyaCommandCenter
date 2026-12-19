@@ -37,7 +37,7 @@ public final class FocusSessionStats {
         String dayKey = new SimpleDateFormat("yyyyMMdd", Locale.US).format(new Date());
         long previousMinutes = prefs.getLong("day_" + dayKey, 0L);
         int previousSessions = prefs.getInt("count_" + dayKey, 0);
-        return prefs.edit()
+        boolean completed = prefs.edit()
                 .putBoolean("running", false)
                 .putLong("remaining", 0L)
                 .putLong("end_at", 0L)
@@ -45,6 +45,8 @@ public final class FocusSessionStats {
                 .putLong("day_" + dayKey, previousMinutes + minutes)
                 .putInt("count_" + dayKey, previousSessions + 1)
                 .commit();
+        if (completed) FocusNotificationSilencer.restore(context, expectedSessionId);
+        return completed;
     }
 
     public static void postCompletionNotification(Context context, int minutes) {
