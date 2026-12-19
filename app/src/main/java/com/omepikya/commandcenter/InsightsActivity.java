@@ -190,7 +190,7 @@ public class InsightsActivity extends Activity {
             weekChart.addView(column, new LinearLayout.LayoutParams(0, dp(90), 1));
         }
         weekTrendCard.addView(weekChart, params(12, 0));
-        weekTrendCard.addView(text(formatDuration(weekTotal) + " focused  ·  " + weekSessions + " sessions",
+        weekTrendCard.addView(text(formatMinutes(weekTotal) + " focused  ·  " + weekSessions + " sessions",
                 10, MUTED, Typeface.NORMAL), params(6, 0));
         page.addView(weekTrendCard, params(10, 0));
 
