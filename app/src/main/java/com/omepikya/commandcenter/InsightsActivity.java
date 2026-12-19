@@ -92,6 +92,8 @@ public class InsightsActivity extends Activity {
         android.content.SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         long focusMinutes = prefs.getLong("day_" + dayKey, 0L);
         int sessions = prefs.getInt("count_" + dayKey, 0);
+        int dailyGoal = prefs.getInt("daily_goal_minutes", 120);
+        int streak = currentStreak(prefs, today);
 
         LinearLayout focusCard = card();
         focusCard.addView(text("OMEPIKYA FOCUS TODAY", 9, ACCENT, Typeface.BOLD));
@@ -100,9 +102,9 @@ public class InsightsActivity extends Activity {
                 new LinearLayout.LayoutParams(0, -2, 1));
         metrics.addView(metric("SESSIONS", String.valueOf(sessions)),
                 new LinearLayout.LayoutParams(0, -2, 1));
+        metrics.addView(metric("STREAK", streak + " days"),
+                new LinearLayout.LayoutParams(0, -2, 1));
         focusCard.addView(metrics, params(12, 0));
-
-        int dailyGoal = prefs.getInt("daily_goal_minutes", 120);
         TextView goalSummary = text(
                 formatMinutes(focusMinutes) + " of " + formatMinutes(dailyGoal) + " goal",
                 11, MUTED, Typeface.BOLD);
@@ -140,6 +142,37 @@ public class InsightsActivity extends Activity {
         }
         focusCard.addView(goalChoices);
         page.addView(focusCard, params(22, 0));
+
+        LinearLayout weekCard = card();
+        weekCard.addView(text("LAST 7 DAYS", 9, ACCENT, Typeface.BOLD));
+        Calendar weekStart = (Calendar) today.clone();
+        weekStart.add(Calendar.DAY_OF_YEAR, -6);
+        for (int dayIndex = 0; dayIndex < 7; dayIndex++) {
+            Calendar day = (Calendar) weekStart.clone();
+            day.add(Calendar.DAY_OF_YEAR, dayIndex);
+            String key = new SimpleDateFormat("yyyyMMdd", Locale.US).format(day.getTime());
+            long minutes = prefs.getLong("day_" + key, 0L);
+
+            LinearLayout dayRow = new LinearLayout(this);
+            dayRow.setGravity(Gravity.CENTER_VERTICAL);
+            TextView dayLabel = text(new SimpleDateFormat("EEE", Locale.getDefault())
+                    .format(day.getTime()), 10, MUTED, Typeface.BOLD);
+            dayRow.addView(dayLabel, new LinearLayout.LayoutParams(dp(38), -2));
+
+            ProgressBar dayProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            dayProgress.setMax(Math.max(1, dailyGoal));
+            dayProgress.setProgress((int) Math.min(minutes, dailyGoal));
+            dayProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            dayProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFEAF0FF));
+            LinearLayout.LayoutParams progressParams = new LinearLayout.LayoutParams(0, dp(6), 1f);
+            dayRow.addView(dayProgress, progressParams);
+
+            TextView dayValue = text(formatMinutes(minutes), 10, INK, Typeface.BOLD);
+            dayValue.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            dayRow.addView(dayValue, new LinearLayout.LayoutParams(dp(58), -2));
+            weekCard.addView(dayRow, params(10, 0));
+        }
+        page.addView(weekCard, params(10, 0));
 
         page.addView(text("SCREEN TIME", 10, MUTED, Typeface.BOLD), params(24, 8));
         if (!hasUsageAccess()) {
@@ -186,6 +219,22 @@ public class InsightsActivity extends Activity {
             }
         }
         page.addView(text("Usage permission can be switched off any time in Android Settings. Omepikya does not upload app usage.", 10, MUTED, Typeface.NORMAL), params(18, 0));
+    }
+
+    private int currentStreak(android.content.SharedPreferences prefs, Calendar today) {
+        Calendar cursor = (Calendar) today.clone();
+        String todayKey = new SimpleDateFormat("yyyyMMdd", Locale.US).format(cursor.getTime());
+        if (prefs.getLong("day_" + todayKey, 0L) <= 0L) {
+            cursor.add(Calendar.DAY_OF_YEAR, -1);
+        }
+        int streak = 0;
+        for (int i = 0; i < 365; i++) {
+            String key = new SimpleDateFormat("yyyyMMdd", Locale.US).format(cursor.getTime());
+            if (prefs.getLong("day_" + key, 0L) <= 0L) break;
+            streak++;
+            cursor.add(Calendar.DAY_OF_YEAR, -1);
+        }
+        return streak;
     }
 
     private Map<String, Long> queryTodayUsage(long start, long end) {
