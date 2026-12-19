@@ -337,7 +337,11 @@ public class FocusActivity extends Activity {
                 .setPositiveButton("Set duration", (dialog, which) -> {
                     selectedMinutes = picker.getValue();
                     remainingMillis = selectedMinutes * 60_000L;
-                    prefs.edit().putInt("minutes", selectedMinutes)
+                    String savedTask = taskInput == null
+                            ? prefs.getString("task", "")
+                            : taskInput.getText().toString();
+                    prefs.edit().putString("task", savedTask)
+                            .putInt("minutes", selectedMinutes)
                             .putLong("remaining", remainingMillis).apply();
                     buildUi();
                     renderStats();
