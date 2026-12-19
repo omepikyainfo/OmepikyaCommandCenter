@@ -2,6 +2,7 @@ package com.omepikya.commandcenter;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.content.pm.PackageManager;
@@ -23,6 +24,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -196,6 +198,17 @@ public class FocusActivity extends Activity {
                 renderTimer();
             });
         }
+
+        Button customDuration = smallButton("Custom", 
+                (selectedMinutes == 15 || selectedMinutes == 25 || selectedMinutes == 50)
+                        ? 0xFFF0F2F7 : ACCENT,
+                (selectedMinutes == 15 || selectedMinutes == 25 || selectedMinutes == 50)
+                        ? INK : Color.WHITE);
+        LinearLayout.LayoutParams customParams = new LinearLayout.LayoutParams(0, dp(42), 1);
+        customParams.setMargins(dp(4), dp(18), dp(4), 0);
+        presets.addView(customDuration, customParams);
+        customDuration.setOnClickListener(v -> showCustomDurationPicker());
+
         timerCard.addView(presets);
         startButton = smallButton(running ? "Pause session" : "Start focus", ACCENT, Color.WHITE);
         startButton.setTextSize(14);
@@ -296,6 +309,43 @@ public class FocusActivity extends Activity {
             if (tag.equals(child.getTag()) && child instanceof TextView) ((TextView) child).setText(value);
             if (child instanceof android.view.ViewGroup) updateTag((android.view.ViewGroup) child, tag, value);
         }
+    }
+
+
+    private void showCustomDurationPicker() {
+        if (running) {
+            Toast.makeText(this, "Pause the current session before changing its length.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        NumberPicker picker = new NumberPicker(this);
+        picker.setMinValue(5);
+        picker.setMaxValue(180);
+        picker.setValue(Math.max(5, Math.min(180, selectedMinutes)));
+        picker.setWrapSelectorWheel(false);
+        picker.setContentDescription("Focus session length in minutes");
+
+        LinearLayout container = new LinearLayout(this);
+        container.setGravity(Gravity.CENTER);
+        container.setPadding(dp(18), dp(4), dp(18), dp(4));
+        container.addView(picker, new LinearLayout.LayoutParams(dp(112), -2));
+
+        new AlertDialog.Builder(this)
+                .setTitle("Custom focus length")
+                .setMessage("Choose between 5 and 180 minutes.")
+                .setView(container)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Set duration", (dialog, which) -> {
+                    selectedMinutes = picker.getValue();
+                    remainingMillis = selectedMinutes * 60_000L;
+                    prefs.edit().putInt("minutes", selectedMinutes)
+                            .putLong("remaining", remainingMillis).apply();
+                    buildUi();
+                    renderStats();
+                    renderTimer();
+                    updateExactAlarmButton();
+                    updateNotificationSilencingUi();
+                })
+                .show();
     }
 
     private void toggleSession() {
