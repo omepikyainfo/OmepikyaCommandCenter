@@ -18,6 +18,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -100,6 +101,44 @@ public class InsightsActivity extends Activity {
         metrics.addView(metric("SESSIONS", String.valueOf(sessions)),
                 new LinearLayout.LayoutParams(0, -2, 1));
         focusCard.addView(metrics, params(12, 0));
+
+        int dailyGoal = prefs.getInt("daily_goal_minutes", 120);
+        TextView goalSummary = text(
+                formatMinutes(focusMinutes) + " of " + formatMinutes(dailyGoal) + " goal",
+                11, MUTED, Typeface.BOLD);
+        focusCard.addView(goalSummary, params(16, 0));
+
+        ProgressBar goalProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        goalProgress.setMax(Math.max(1, dailyGoal));
+        goalProgress.setProgress((int) Math.min(focusMinutes, dailyGoal));
+        goalProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        goalProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFEAF0FF));
+        focusCard.addView(goalProgress, new LinearLayout.LayoutParams(-1, dp(8)));
+
+        TextView goalLabel = text("DAILY TARGET", 9, MUTED, Typeface.BOLD);
+        goalLabel.setLetterSpacing(.08f);
+        focusCard.addView(goalLabel, params(14, 6));
+
+        LinearLayout goalChoices = new LinearLayout(this);
+        goalChoices.setOrientation(LinearLayout.HORIZONTAL);
+        int[] goalValues = {60, 120, 180};
+        String[] goalLabels = {"1 hour", "2 hours", "3 hours"};
+        for (int i = 0; i < goalValues.length; i++) {
+            final int selectedGoal = goalValues[i];
+            boolean selected = selectedGoal == dailyGoal;
+            Button option = button(goalLabels[i],
+                    selected ? ACCENT : 0xFFF0F2F7,
+                    selected ? Color.WHITE : INK);
+            option.setTextSize(10);
+            LinearLayout.LayoutParams optionParams = new LinearLayout.LayoutParams(0, dp(42), 1f);
+            if (i > 0) optionParams.leftMargin = dp(6);
+            goalChoices.addView(option, optionParams);
+            option.setOnClickListener(v -> {
+                prefs.edit().putInt("daily_goal_minutes", selectedGoal).apply();
+                renderContent();
+            });
+        }
+        focusCard.addView(goalChoices);
         page.addView(focusCard, params(22, 0));
 
         page.addView(text("SCREEN TIME", 10, MUTED, Typeface.BOLD), params(24, 8));
