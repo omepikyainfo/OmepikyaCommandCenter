@@ -5,18 +5,22 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.content.SharedPreferences;
 import android.content.Intent;
+import android.content.ComponentName;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.service.quicksettings.TileService;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -267,6 +271,16 @@ public class FocusActivity extends Activity {
         manageApps.setOnClickListener(v -> startActivity(new Intent(this, DistractionControlActivity.class)));
         page.addView(text("Blocking is optional and works only after you enable Omepikya Focus Access in Android Accessibility settings.", 10, MUTED, Typeface.NORMAL), params(6, 0));
 
+        LinearLayout quickTileCard = card();
+        quickTileCard.addView(text("QUICK ACCESS", 9, ACCENT, Typeface.BOLD));
+        quickTileCard.addView(text("Open Focus from your notification shade.", 13, INK, Typeface.BOLD), params(5, 0));
+        quickTileCard.addView(text("Add the Focus tile to Android Quick Settings for one-swipe access.", 10, MUTED, Typeface.NORMAL), params(3, 0));
+        Button addQuickTile = smallButton("Add Focus to Quick Settings", 0xFFEAF0FF, ACCENT);
+        quickTileCard.addView(addQuickTile, params(10, 0));
+        addQuickTile.setOnClickListener(v -> requestQuickSettingsTile());
+        page.addView(quickTileCard, params(12, 0));
+
+
         page.addView(text("TODAY", 10, MUTED, Typeface.BOLD), params(24, 10));
         LinearLayout stats = new LinearLayout(this);
         stats.addView(statCard("FOCUS TIME", "0m", 0), new LinearLayout.LayoutParams(0, dp(92), 1));
@@ -315,6 +329,34 @@ public class FocusActivity extends Activity {
         }
     }
 
+
+
+    private void requestQuickSettingsTile() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                Intent openFocus = new Intent(this, FocusActivity.class);
+                openFocus.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent result = PendingIntent.getActivity(
+                        this, 9038, openFocus,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                TileService.requestAddTileService(
+                        this,
+                        new ComponentName(this, FocusQuickSettingsTile.class),
+                        "Omepikya Focus",
+                        Icon.createWithResource(this, R.drawable.ic_focus_qs),
+                        result
+                );
+                return;
+            } catch (Exception ignored) {
+                // Use the manual Quick Settings editor instructions below.
+            }
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Add the Focus tile")
+                .setMessage("Swipe down twice to open Quick Settings, tap Edit, then drag the Focus tile into your active tiles.")
+                .setPositiveButton("Got it", null)
+                .show();
+    }
 
     private void showCustomDurationPicker() {
         if (running) {
