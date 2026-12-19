@@ -143,6 +143,58 @@ public class InsightsActivity extends Activity {
         focusCard.addView(goalChoices);
         page.addView(focusCard, params(22, 0));
 
+        long weekTotal = 0L;
+        int weekSessions = 0;
+        long[] dailyMinutes = new long[7];
+        String[] dayLabels = new String[7];
+        SimpleDateFormat dayKeyFormat = new SimpleDateFormat("yyyyMMdd", Locale.US);
+        SimpleDateFormat dayLabelFormat = new SimpleDateFormat("EE", Locale.getDefault());
+        long maxDay = 0L;
+        for (int i = 0; i < 7; i++) {
+            Calendar day = (Calendar) today.clone();
+            day.add(Calendar.DAY_OF_YEAR, i - 6);
+            String key = dayKeyFormat.format(day.getTime());
+            dailyMinutes[i] = prefs.getLong("day_" + key, 0L);
+            weekTotal += dailyMinutes[i];
+            weekSessions += prefs.getInt("count_" + key, 0);
+            dayLabels[i] = dayLabelFormat.format(day.getTime()).toUpperCase(Locale.getDefault());
+            maxDay = Math.max(maxDay, dailyMinutes[i]);
+        }
+
+        LinearLayout weekCard = card();
+        weekCard.addView(text("LAST 7 DAYS", 9, ACCENT, Typeface.BOLD));
+        LinearLayout weekChart = new LinearLayout(this);
+        weekChart.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        weekChart.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < 7; i++) {
+            LinearLayout column = new LinearLayout(this);
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            TextView value = text(dailyMinutes[i] == 0L ? "–" : formatMinutes(dailyMinutes[i]),
+                    8, MUTED, Typeface.BOLD);
+            value.setGravity(Gravity.CENTER);
+            column.addView(value, new LinearLayout.LayoutParams(-1, dp(16)));
+            View bar = new View(this);
+            GradientDrawable barShape = new GradientDrawable();
+            barShape.setColor(i == 6 ? ACCENT : 0xFF9CAAF5);
+            barShape.setCornerRadius(dp(5));
+            bar.setBackground(barShape);
+            int barHeight = dailyMinutes[i] == 0L ? dp(3)
+                    : dp(8) + (int) Math.round(dp(42) * dailyMinutes[i] / (double) Math.max(1L, maxDay));
+            LinearLayout.LayoutParams barParams = new LinearLayout.LayoutParams(dp(15), barHeight);
+            barParams.topMargin = dp(5);
+            column.addView(bar, barParams);
+            TextView dayLabel = text(dayLabels[i], 8, MUTED, Typeface.BOLD);
+            dayLabel.setGravity(Gravity.CENTER);
+            column.addView(dayLabel, new LinearLayout.LayoutParams(-1, dp(16)));
+            weekChart.addView(column, new LinearLayout.LayoutParams(0, dp(76), 1));
+        }
+        weekCard.addView(weekChart, params(12, 0));
+        weekCard.addView(text(formatDuration(weekTotal) + " focused  ·  " + weekSessions + " sessions",
+                10, MUTED, Typeface.NORMAL), params(6, 0));
+        page.addView(weekCard, params(10, 0));
+
+
         LinearLayout weekCard = card();
         weekCard.addView(text("LAST 7 DAYS", 9, ACCENT, Typeface.BOLD));
         Calendar weekStart = (Calendar) today.clone();
