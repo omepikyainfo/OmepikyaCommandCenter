@@ -55,14 +55,11 @@ public class HelpActivity extends AppCompatActivity {
         final int lightGreen =
                 Color.rgb(234, 240, 255);
 
-        final int lightBlue =
-                Color.rgb(238, 246, 255);
-
-        final int lightYellow =
-                Color.rgb(255, 249, 235);
-
-        final int lightRed =
-                Color.rgb(255, 241, 243);
+        // Content sections use the same neutral surface; accent lives in
+        // the icon chips and labels rather than unrelated colored panels.
+        final int lightBlue = Color.WHITE;
+        final int lightYellow = Color.WHITE;
+        final int lightRed = Color.WHITE;
 
         /*
          * ---------------------------------------------------------
@@ -1558,7 +1555,7 @@ public class HelpActivity extends AppCompatActivity {
                 new GradientDrawable();
 
         iconBackground.setColor(
-                Color.WHITE
+                Color.rgb(234, 240, 255)
         );
 
         iconBackground.setCornerRadius(
