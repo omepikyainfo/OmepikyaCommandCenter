@@ -26,15 +26,12 @@ public class HelpActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        /*
-         * ---------------------------------------------------------
-         * ACTION BAR
-         * ---------------------------------------------------------
-         */
-
+        getWindow().setStatusBarColor(Color.rgb(244, 246, 251));
+        getWindow().setNavigationBarColor(Color.rgb(244, 246, 251));
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Omepikya Help");
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().hide();
         }
 
         /*
@@ -98,14 +95,40 @@ public class HelpActivity extends AppCompatActivity {
 
         /*
          * ---------------------------------------------------------
+         * BRAND HEADER
+         * ---------------------------------------------------------
+         */
+
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(0, dp(2), 0, dp(16));
+
+        TextView back = textView("‹", 32, darkText, Typeface.NORMAL);
+        back.setGravity(Gravity.CENTER);
+        back.setContentDescription("Back");
+        topBar.addView(back, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        back.setOnClickListener(v -> finish());
+
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setPadding(dp(8), 0, 0, 0);
+        TextView brandName = textView("OMEPIKYA", 12, darkText, Typeface.BOLD);
+        brandName.setLetterSpacing(0.16f);
+        brand.addView(brandName);
+        brand.addView(textView("HELP & COMMANDS", 9, secondaryText, Typeface.BOLD));
+        topBar.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        root.addView(topBar, matchWrap());
+
+        /*
+         * ---------------------------------------------------------
          * HEADER
          * ---------------------------------------------------------
          */
 
         TextView title =
                 textView(
-                        "Omepikya Command Center",
-                        28,
+                        "Make more of Omepikya.",
+                        27,
                         darkText,
                         Typeface.BOLD
                 );
@@ -121,7 +144,7 @@ public class HelpActivity extends AppCompatActivity {
 
         TextView subtitle =
                 textView(
-                        "Your smart assistant for Android",
+                        "A quick guide to commands, voice, focus and automations.",
                         16,
                         secondaryText,
                         Typeface.NORMAL
