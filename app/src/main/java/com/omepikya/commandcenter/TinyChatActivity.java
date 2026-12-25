@@ -573,15 +573,26 @@ public class TinyChatActivity extends AppCompatActivity {
         row.setGravity(user ? Gravity.END : Gravity.START);
         row.setOrientation(LinearLayout.VERTICAL);
 
+        TextView sender = label(user ? "YOU" : "TINY", 9,
+                user ? ACCENT : MUTED, Typeface.BOLD);
+        sender.setLetterSpacing(0.10f);
+        sender.setGravity(user ? Gravity.END : Gravity.START);
+        LinearLayout.LayoutParams senderParams = new LinearLayout.LayoutParams(-1, -2);
+        senderParams.bottomMargin = dp(4);
+        row.addView(sender, senderParams);
+
         TextView bubble = label(text, 15, user ? 0xFFFFFFFF : INK, Typeface.NORMAL);
         bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
-        bubble.setBackground(round(user ? ACCENT : 0xFFFFFFFF, dp(18)));
+        bubble.setBackground(user
+                ? round(ACCENT, dp(18))
+                : roundBorder(0xFFFFFFFF, 0xFFE2E8F2, dp(18)));
         bubble.setMaxWidth(getResources().getDisplayMetrics().widthPixels - dp(88));
         bubble.setTextIsSelectable(true);
+        bubble.setLineSpacing(dp(3), 1.05f);
         row.addView(bubble, new LinearLayout.LayoutParams(-2, -2));
 
         LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(-1, -2);
-        rowParams.bottomMargin = dp(10);
+        rowParams.bottomMargin = dp(12);
         messages.addView(row, rowParams);
         messageScroll.post(() -> messageScroll.fullScroll(View.FOCUS_DOWN));
         return bubble;
