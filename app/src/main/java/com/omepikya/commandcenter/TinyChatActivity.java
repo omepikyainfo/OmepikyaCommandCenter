@@ -63,8 +63,8 @@ public class TinyChatActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(0xFFF5F7FC);
-        getWindow().setNavigationBarColor(0xFFF5F7FC);
+        getWindow().setStatusBarColor(CANVAS);
+        getWindow().setNavigationBarColor(CANVAS);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         buildUi();
         textToSpeech = new TextToSpeech(this, status -> {
@@ -89,20 +89,36 @@ public class TinyChatActivity extends AppCompatActivity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(0, dp(4), 0, dp(12));
 
+        Button back = new Button(this);
+        back.setText("‹");
+        back.setTextSize(28);
+        back.setTextColor(INK);
+        back.setAllCaps(false);
+        back.setMinWidth(dp(40));
+        back.setMinimumHeight(dp(44));
+        back.setPadding(0, 0, 0, dp(4));
+        back.setBackground(round(0xFFFFFFFF, dp(14)));
+        back.setContentDescription("Back to Command Center");
+        back.setOnClickListener(v -> finish());
+        header.addView(back, new LinearLayout.LayoutParams(dp(40), dp(44)));
+
         TextView logo = new TextView(this);
-        logo.setText("t");
-        logo.setTextSize(26);
+        logo.setText("✦");
+        logo.setTextSize(22);
         logo.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         logo.setTextColor(0xFFFFFFFF);
         logo.setGravity(Gravity.CENTER);
-        logo.setBackground(round(ACCENT, dp(16)));
-        header.addView(logo, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        logo.setBackground(round(ACCENT, dp(15)));
+        LinearLayout.LayoutParams logoParams = new LinearLayout.LayoutParams(dp(44), dp(44));
+        logoParams.leftMargin = dp(7);
+        header.addView(logo, logoParams);
 
         LinearLayout brand = new LinearLayout(this);
         brand.setOrientation(LinearLayout.VERTICAL);
-        brand.setPadding(dp(11), 0, 0, 0);
-        TextView title = label("Tiny", 21, INK, Typeface.BOLD);
-        TextView subtitle = label("OMEPIKYA ASSISTANT", 10, MUTED, Typeface.BOLD);
+        brand.setPadding(dp(10), 0, 0, 0);
+        TextView title = label("OMEPIKYA", 12, INK, Typeface.BOLD);
+        title.setLetterSpacing(0.15f);
+        TextView subtitle = label("TINY · CONVERSATION", 9, MUTED, Typeface.BOLD);
         subtitle.setLetterSpacing(0.08f);
         brand.addView(title);
         brand.addView(subtitle);
@@ -110,26 +126,32 @@ public class TinyChatActivity extends AppCompatActivity {
 
         Button newChat = new Button(this);
         newChat.setText("NEW");
-        newChat.setTextSize(11);
+        newChat.setTextSize(10);
         newChat.setTextColor(ACCENT);
+        newChat.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         newChat.setBackground(round(0xFFEAF0FF, dp(12)));
         newChat.setAllCaps(false);
+        newChat.setMinHeight(dp(44));
+        newChat.setPadding(dp(11), 0, dp(11), 0);
+        newChat.setElevation(0f);
         newChat.setOnClickListener(v -> confirmNewChat());
         header.addView(newChat, new LinearLayout.LayoutParams(-2, dp(44)));
 
         Button settings = new Button(this);
         settings.setText("⚙");
+        settings.setTextSize(17);
         settings.setContentDescription("Tiny API settings");
         settings.setTextColor(INK);
-        settings.setBackground(round(0xFFF0F3F8, dp(12)));
+        settings.setBackground(round(0xFFFFFFFF, dp(12)));
+        settings.setElevation(0f);
         settings.setOnClickListener(v -> showApiSettings(false));
         header.addView(settings, new LinearLayout.LayoutParams(dp(48), dp(44)));
         root.addView(header);
 
         LinearLayout statusBar = new LinearLayout(this);
         statusBar.setGravity(Gravity.CENTER_VERTICAL);
-        statusBar.setPadding(dp(12), dp(8), dp(12), dp(8));
-        statusBar.setBackground(round(0xFFFFFFFF, dp(13)));
+        statusBar.setPadding(dp(13), dp(9), dp(13), dp(9));
+        statusBar.setBackground(roundBorder(0xFFFFFFFF, 0xFFE2E8F2, dp(14)));
         statusDot = label("●", 10, 0xFFDAA044, Typeface.BOLD);
         statusBar.addView(statusDot);
         connectionStatus = label("API not configured", 12, MUTED, Typeface.NORMAL);
@@ -151,8 +173,8 @@ public class TinyChatActivity extends AppCompatActivity {
         LinearLayout composerCard = new LinearLayout(this);
         composerCard.setOrientation(LinearLayout.VERTICAL);
         composerCard.setPadding(dp(10), dp(8), dp(10), dp(6));
-        composerCard.setBackground(round(0xFFFFFFFF, dp(20)));
-        composerCard.setElevation(dp(3));
+        composerCard.setBackground(roundBorder(0xFFFFFFFF, 0xFFE2E8F2, dp(20)));
+        composerCard.setElevation(dp(1));
 
         LinearLayout composer = new LinearLayout(this);
         composer.setGravity(Gravity.BOTTOM | Gravity.CENTER_VERTICAL);
@@ -175,6 +197,7 @@ public class TinyChatActivity extends AppCompatActivity {
         micButton.setTextSize(17);
         micButton.setTextColor(ACCENT);
         micButton.setBackground(round(0xFFEAF0FF, dp(15)));
+        micButton.setElevation(0f);
         micButton.setContentDescription("Dictate a message to Tiny");
         micButton.setMinimumWidth(dp(48));
         micButton.setMinimumHeight(dp(48));
@@ -187,6 +210,7 @@ public class TinyChatActivity extends AppCompatActivity {
         sendButton.setAllCaps(false);
         sendButton.setTextColor(0xFFFFFFFF);
         sendButton.setBackground(round(ACCENT, dp(15)));
+        sendButton.setElevation(0f);
         sendButton.setContentDescription("Send message to Tiny");
         sendButton.setMinimumWidth(dp(48));
         sendButton.setMinimumHeight(dp(48));
@@ -213,7 +237,7 @@ public class TinyChatActivity extends AppCompatActivity {
 
         TextView safetyNote = label("Conversation only · device actions stay in Command Center", 10, MUTED, Typeface.NORMAL);
         safetyNote.setGravity(Gravity.CENTER);
-        safetyNote.setPadding(0, dp(8), 0, 0);
+        safetyNote.setPadding(dp(4), dp(8), dp(4), 0);
         root.addView(safetyNote);
 
         setContentView(root);
@@ -226,17 +250,23 @@ public class TinyChatActivity extends AppCompatActivity {
         card.setPadding(dp(18), dp(22), dp(18), dp(22));
         card.setBackground(round(0xFFFFFFFF, dp(20)));
 
-        TextView orb = label("✦", 30, 0xFFFFFFFF, Typeface.BOLD);
+        TextView eyebrow = label("YOUR THINKING SPACE", 9, ACCENT, Typeface.BOLD);
+        eyebrow.setLetterSpacing(0.12f);
+        LinearLayout.LayoutParams eyebrowParams = new LinearLayout.LayoutParams(-1, -2);
+        eyebrowParams.bottomMargin = dp(14);
+        card.addView(eyebrow, eyebrowParams);
+
+        TextView orb = label("✦", 27, 0xFFFFFFFF, Typeface.BOLD);
         orb.setGravity(Gravity.CENTER);
-        orb.setBackground(round(ACCENT, dp(24)));
+        orb.setBackground(round(ACCENT, dp(19)));
         LinearLayout.LayoutParams orbParams = new LinearLayout.LayoutParams(dp(58), dp(58));
         orbParams.bottomMargin = dp(12);
         card.addView(orb, orbParams);
 
-        TextView heading = label("What can I help with?", 19, INK, Typeface.BOLD);
+        TextView heading = label("A little space to think.", 20, INK, Typeface.BOLD);
         heading.setGravity(Gravity.CENTER);
         card.addView(heading);
-        TextView body = label("Tiny starts locally without a server. Basic offline replies work now; richer local AI requires an on-device model.", 13, MUTED, Typeface.NORMAL);
+        TextView body = label("Ask a question, work through an idea, or plan your next step. Tiny tells you clearly when it is using basic offline replies.", 13, MUTED, Typeface.NORMAL);
         body.setGravity(Gravity.CENTER);
         body.setPadding(0, dp(7), 0, dp(14));
         card.addView(body);
@@ -256,6 +286,12 @@ public class TinyChatActivity extends AppCompatActivity {
         button.setText(title);
         button.setAllCaps(false);
         button.setTextSize(11);
+        button.setTextColor(ACCENT);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setMinHeight(dp(46));
+        button.setBackground(round(0xFFEAF0FF, dp(13)));
+        button.setElevation(0f);
+        button.setPadding(dp(8), dp(4), dp(8), dp(4));
         button.setOnClickListener(v -> {
             input.setText(prompt);
             input.setSelection(input.length());
@@ -564,6 +600,12 @@ public class TinyChatActivity extends AppCompatActivity {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(color);
         shape.setCornerRadius(radius);
+        return shape;
+    }
+
+    private GradientDrawable roundBorder(int color, int border, int radius) {
+        GradientDrawable shape = round(color, radius);
+        shape.setStroke(dp(1), border);
         return shape;
     }
 
