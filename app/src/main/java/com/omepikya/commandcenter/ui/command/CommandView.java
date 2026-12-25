@@ -23,11 +23,21 @@ import java.util.Locale;
 
 public class CommandView {
 
+    private static final int CANVAS = 0xFFF4F6FB;
+    private static final int SURFACE = 0xFFFFFFFF;
+    private static final int INK = 0xFF172642;
+    private static final int MUTED = 0xFF71809A;
+    private static final int ACCENT = 0xFF5268E8;
+    private static final int ACCENT_SOFT = 0xFFEAF0FF;
+    private static final int BORDER = 0xFFE2E8F2;
+
     public interface Listener {
 
         void onExecuteCommand(String command);
         void onVoiceRequested();
         void onTinyChatRequested();
+        void onFocusRequested();
+        void onInsightsRequested();
         void onHistoryRequested();
         void onAutomationsRequested();
         void onHelpRequested();
@@ -66,8 +76,14 @@ public class CommandView {
     private TextView proactiveMessage;
     private TextView proactiveMeta;
     private Button proactiveAcceptButton;
+    private TextView systemReadinessText;
+
+    private boolean brainReady;
+    private boolean routerReady;
+    private boolean bridgeReady;
 
     private LinearLayout root;
+    private LinearLayout messageList;
     private LinearLayout statusContainer;
     private LinearLayout consoleContainer;
     private ScrollView scrollView;
@@ -97,482 +113,363 @@ public class CommandView {
     }
 
     private void buildView() {
+        root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFFFFFFFF);
+
+        // ChatGPT-inspired native shell: compact top bar, conversation canvas, docked composer.
+        LinearLayout topBar = new LinearLayout(context);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(dp(14), dp(8), dp(14), dp(8));
+        topBar.setBackgroundColor(SURFACE);
+
+        Button menuButton = new Button(context);
+        menuButton.setText("☰");
+        menuButton.setTextSize(19);
+        menuButton.setAllCaps(false);
+        menuButton.setTextColor(INK);
+        menuButton.setMinWidth(dp(46));
+        menuButton.setMinHeight(dp(46));
+        menuButton.setBackground(roundBackground(CANVAS, dp(14)));
+        menuButton.setContentDescription("Open navigation menu");
+        topBar.addView(menuButton, new LinearLayout.LayoutParams(dp(46), dp(46)));
+
+        LinearLayout brand = new LinearLayout(context);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setPadding(dp(11), 0, 0, 0);
+        TextView brandName = textView("Omepikya", 17, INK, Typeface.BOLD);
+        TextView brandSubtitle = textView("Command assistant", 10, MUTED, Typeface.NORMAL);
+        brand.addView(brandName, matchWrap());
+        brand.addView(brandSubtitle, matchWrap());
+        topBar.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+
+        systemReadinessText = textView("● CHECK SYSTEMS", 9, 0xFF9A6700, Typeface.BOLD);
+        systemReadinessText.setPadding(dp(9), dp(7), dp(9), dp(7));
+        systemReadinessText.setBackground(roundBackground(0xFFFFF3D8, dp(18)));
+        topBar.addView(systemReadinessText, wrapWrap());
+        root.addView(topBar, matchWrap());
+
+        View topDivider = new View(context);
+        topDivider.setBackgroundColor(BORDER);
+        root.addView(topDivider, new LinearLayout.LayoutParams(-1, dp(1)));
 
         scrollView = new ScrollView(context);
         scrollView.setFillViewport(true);
-
-        root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(18), dp(20), dp(24));
-
-        scrollView.addView(
-                root,
-                new ScrollView.LayoutParams(
-                        ScrollView.LayoutParams.MATCH_PARENT,
-                        ScrollView.LayoutParams.WRAP_CONTENT));
-
-        TextView title = textView(
-                "Omepikya Command Center",
-                27,
-                0xFF4F4F4F,
-                Typeface.BOLD);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title, matchWrap());
-
-        TextView subtitle = textView(
-                "Your command interface for Android",
-                14,
-                0xFF777777,
-                Typeface.NORMAL);
-        subtitle.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams subtitleParams = matchWrap();
-        subtitleParams.topMargin = dp(4);
-        subtitleParams.bottomMargin = dp(16);
-        root.addView(subtitle, subtitleParams);
-
-        TextView commandLabel = textView(
-                "COMMAND",
-                12,
-                0xFF777777,
-                Typeface.BOLD);
-        root.addView(commandLabel, matchWrap());
-
-        commandInput = new EditText(context);
-        commandInput.setHint("Type a command...");
-        commandInput.setSingleLine(true);
-        commandInput.setTextSize(18);
-        commandInput.setPadding(dp(2), dp(6), dp(2), dp(6));
-        root.addView(commandInput, matchWrap());
-
-        LinearLayout buttonRow = new LinearLayout(context);
-        buttonRow.setOrientation(LinearLayout.HORIZONTAL);
-        buttonRow.setGravity(Gravity.CENTER);
-
-        Button executeButton = new Button(context);
-        executeButton.setText("EXECUTE");
-        executeButton.setAllCaps(true);
-
-        Button planButton = new Button(context);
-        planButton.setText("PLAN");
-        planButton.setAllCaps(true);
-
-        Button voiceButton = new Button(context);
-        voiceButton.setText("🎤 VOICE");
-        voiceButton.setAllCaps(false);
-
-        buttonRow.addView(executeButton, weightedButtonParams());
-        buttonRow.addView(planButton, weightedButtonParams());
-        buttonRow.addView(voiceButton, weightedButtonParams());
-
-        LinearLayout.LayoutParams buttonRowParams = matchWrap();
-        buttonRowParams.topMargin = dp(6);
-        root.addView(buttonRow, buttonRowParams);
-
-        Button tinyChatButton = new Button(context);
-        tinyChatButton.setText("CHAT WITH TINY");
-        tinyChatButton.setAllCaps(false);
-        LinearLayout.LayoutParams tinyChatParams = matchWrap();
-        tinyChatParams.topMargin = dp(4);
-        root.addView(tinyChatButton, tinyChatParams);
-        tinyChatButton.setOnClickListener(v -> {
-            if (listener != null) listener.onTinyChatRequested();
-        });
-
-        TextView quickLabel = textView(
-                "QUICK COMMANDS  →",
-                12,
-                0xFF777777,
-                Typeface.BOLD);
-        LinearLayout.LayoutParams quickLabelParams = matchWrap();
-        quickLabelParams.topMargin = dp(16);
-        root.addView(quickLabel, quickLabelParams);
-
-        HorizontalScrollView quickScroll =
-                new HorizontalScrollView(context);
-        quickScroll.setHorizontalScrollBarEnabled(false);
-        quickScroll.setFillViewport(false);
-
-        LinearLayout quickRow =
-                new LinearLayout(context);
-        quickRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        addQuickButton(quickRow, "Open Settings", "open settings");
-        addQuickButton(quickRow, "Wi-Fi", "turn on wifi");
-        addQuickButton(quickRow, "Bluetooth", "turn on bluetooth");
-        addQuickButton(quickRow, "YouTube", "open youtube");
-        addQuickButton(quickRow, "Time", "what time is it");
-
-        quickScroll.addView(quickRow,
-                new HorizontalScrollView.LayoutParams(
-                        HorizontalScrollView.LayoutParams.WRAP_CONTENT,
-                        HorizontalScrollView.LayoutParams.WRAP_CONTENT));
-        root.addView(quickScroll, matchWrap());
-
+        scrollView.setClipToPadding(false);
+        scrollView.setVerticalScrollBarEnabled(false);
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(18), dp(18), dp(20));
+        content.setBackgroundColor(CANVAS);
+        scrollView.addView(content, new ScrollView.LayoutParams(-1, -2));
+        root.addView(scrollView, new LinearLayout.LayoutParams(-1, 0, 1));
         buildProactiveSuggestionCard();
 
-        LinearLayout statusHeader = headerRow(
-                "SYSTEM STATUS",
-                "▾");
-        statusHeader.setOnClickListener(v -> toggleStatus());
-        root.addView(statusHeader, matchWrap());
+        TextView greeting = textView("What can I help with?", 27, INK, Typeface.BOLD);
+        greeting.setLetterSpacing(-0.025f);
+        LinearLayout.LayoutParams greetingParams = matchWrap();
+        greetingParams.topMargin = dp(24);
+        greetingParams.bottomMargin = dp(6);
+        content.addView(greeting, greetingParams);
+        TextView intro = textView("Ask, plan, or control your Android device. You stay in control before actions run.", 14, MUTED, Typeface.NORMAL);
+        intro.setLineSpacing(dp(3), 1.05f);
+        content.addView(intro, matchWrap());
 
+        // Suggested prompts appear as usable actions, not decorative mock cards.
+        TextView suggestionLabel = textView("TRY ASKING", 10, MUTED, Typeface.BOLD);
+        suggestionLabel.setLetterSpacing(0.1f);
+        LinearLayout.LayoutParams suggestionLabelParams = matchWrap();
+        suggestionLabelParams.topMargin = dp(22);
+        content.addView(suggestionLabel, suggestionLabelParams);
+        LinearLayout suggestions = new LinearLayout(context);
+        suggestions.setOrientation(LinearLayout.VERTICAL);
+        addSuggestion(suggestions, "Open Settings", "open settings");
+        addSuggestion(suggestions, "Turn on Wi-Fi", "turn on wifi");
+        addSuggestion(suggestions, "Open YouTube", "open youtube");
+        addSuggestion(suggestions, "What can you do?", "show supported commands");
+        content.addView(suggestions, matchWrap());
+
+        // Conversation transcript. Command execution remains wired to the existing engine.
+        messageList = new LinearLayout(context);
+        messageList.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams messagesParams = matchWrap();
+        messagesParams.topMargin = dp(18);
+        content.addView(messageList, messagesParams);
+
+        // Compact, expandable system status and live execution card.
+        LinearLayout statusHeader = headerRow("SYSTEM STATUS", "⌄");
+        LinearLayout.LayoutParams statusHeaderParams = matchWrap();
+        statusHeaderParams.topMargin = dp(22);
+        content.addView(statusHeader, statusHeaderParams);
         statusContainer = new LinearLayout(context);
         statusContainer.setOrientation(LinearLayout.VERTICAL);
+        statusContainer.setPadding(dp(12), dp(8), dp(12), dp(8));
+        statusContainer.setBackground(cardBackground(SURFACE, BORDER, dp(16)));
+        brainStatus = addStatusRow(statusContainer, "Command Brain", "ONLINE");
+        routerStatus = addStatusRow(statusContainer, "Action Router", "READY");
+        bridgeStatus = addStatusRow(statusContainer, "Android System Bridge", "READY");
+        voiceStatus = addStatusRow(statusContainer, "Voice Engine", "READY");
+        automationStatus = addStatusRow(statusContainer, "Automation Core", "READY");
+        content.addView(statusContainer, matchWrap());
+        statusHeader.setOnClickListener(v -> toggleStatus());
 
-        brainStatus = addStatusRow(
-                statusContainer,
-                "🧠  Command Brain",
-                "ONLINE");
-        routerStatus = addStatusRow(
-                statusContainer,
-                "⚙  Action Router",
-                "READY");
-        bridgeStatus = addStatusRow(
-                statusContainer,
-                "📱  System Bridge",
-                "READY");
-        voiceStatus = addStatusRow(
-                statusContainer,
-                "🎙  Voice Engine",
-                "READY");
-        automationStatus = addStatusRow(
-                statusContainer,
-                "⏱  Automation Core",
-                "READY");
-
-        root.addView(statusContainer, matchWrap());
-
-        LinearLayout consoleHeader = headerRow(
-                "COMMAND CONSOLE",
-                "▾");
+        LinearLayout consoleHeader = headerRow("ACTION ACTIVITY", "⌄");
+        LinearLayout.LayoutParams consoleHeaderParams = matchWrap();
+        consoleHeaderParams.topMargin = dp(18);
+        content.addView(consoleHeader, consoleHeaderParams);
         consoleHeader.setOnClickListener(v -> toggleConsole());
-        root.addView(consoleHeader, matchWrap());
 
         consoleContainer = new LinearLayout(context);
         consoleContainer.setOrientation(LinearLayout.VERTICAL);
-        consoleContainer.setPadding(dp(14), dp(12), dp(14), dp(12));
-        consoleContainer.setBackground(
-                roundBackground(0xFFF2F3F3, dp(10)));
-
-        executionStateText = textView(
-                "READY",
-                12,
-                0xFF16834B,
-                Typeface.BOLD);
-        consoleContainer.addView(
-                executionStateText,
-                matchWrap());
-
-        executionMetaText = textView(
-                "Waiting for a command.",
-                12,
-                0xFF777777,
-                Typeface.NORMAL);
+        consoleContainer.setPadding(dp(15), dp(14), dp(15), dp(14));
+        consoleContainer.setBackground(cardBackground(SURFACE, BORDER, dp(18)));
+        executionStateText = textView("READY", 11, 0xFF16745E, Typeface.BOLD);
+        executionStateText.setLetterSpacing(0.08f);
+        consoleContainer.addView(executionStateText, matchWrap());
+        executionMetaText = textView("Waiting for your first command.", 12, MUTED, Typeface.NORMAL);
         LinearLayout.LayoutParams metaParams = matchWrap();
-        metaParams.topMargin = dp(3);
-        consoleContainer.addView(
-                executionMetaText,
-                metaParams);
-
-        interpretationText = textView(
-                "UNDERSTANDING\nWaiting for command.",
-                12,
-                0xFF555555,
-                Typeface.NORMAL);
-        interpretationText.setPadding(0, dp(8), 0, 0);
-        consoleContainer.addView(
-                interpretationText,
-                matchWrap());
-
-        progressText = textView(
-                "Progress: idle",
-                12,
-                0xFF555555,
-                Typeface.NORMAL);
-        LinearLayout.LayoutParams progressTextParams = matchWrap();
-        progressTextParams.topMargin = dp(6);
-        consoleContainer.addView(
-                progressText,
-                progressTextParams);
-
+        metaParams.topMargin = dp(4);
+        consoleContainer.addView(executionMetaText, metaParams);
+        interpretationText = textView("UNDERSTANDING\nWaiting for command.", 12, INK, Typeface.NORMAL);
+        interpretationText.setPadding(0, dp(10), 0, 0);
+        consoleContainer.addView(interpretationText, matchWrap());
+        progressText = textView("Progress: idle", 11, MUTED, Typeface.NORMAL);
+        LinearLayout.LayoutParams progressParams = matchWrap();
+        progressParams.topMargin = dp(10);
+        consoleContainer.addView(progressText, progressParams);
         progressBarContainer = new LinearLayout(context);
         progressBarContainer.setOrientation(LinearLayout.HORIZONTAL);
-        progressBarContainer.setPadding(0, dp(4), 0, dp(4));
-
+        progressBarContainer.setPadding(0, dp(7), 0, dp(5));
         for (int i = 0; i < 10; i++) {
-            TextView segment = textView(
-                    " ",
-                    1,
-                    0xFFD5D8DC,
-                    Typeface.NORMAL);
-            segment.setBackground(
-                    roundBackground(0xFFD5D8DC, dp(3)));
-            LinearLayout.LayoutParams segmentParams =
-                    new LinearLayout.LayoutParams(
-                            0,
-                            dp(6),
-                            1);
-            if (i < 9) {
-                segmentParams.rightMargin = dp(3);
-            }
-            progressBarContainer.addView(
-                    segment,
-                    segmentParams);
+            TextView segment = textView(" ", 1, SURFACE, Typeface.NORMAL);
+            segment.setBackground(roundBackground(0xFFE6EAF2, dp(3)));
+            LinearLayout.LayoutParams segmentParams = new LinearLayout.LayoutParams(0, dp(5), 1);
+            if (i < 9) segmentParams.rightMargin = dp(4);
+            progressBarContainer.addView(segment, segmentParams);
         }
-
-        consoleContainer.addView(
-                progressBarContainer,
-                matchWrap());
-
-        consoleText = textView(
-                "No activity yet.",
-                14,
-                0xFF555555,
-                Typeface.NORMAL);
-        consoleText.setGravity(Gravity.START);
-        consoleText.setLineSpacing(0, 1.15f);
-        LinearLayout.LayoutParams consoleTextParams = matchWrap();
+        consoleContainer.addView(progressBarContainer, matchWrap());
+        consoleText = textView("No activity yet.", 11, MUTED, Typeface.NORMAL);
+        consoleText.setLineSpacing(dp(3), 1.05f);
         consoleScrollView = new ScrollView(context);
-        consoleScrollView.setFillViewport(false);
-        consoleScrollView.setVerticalScrollBarEnabled(true);
-        consoleScrollView.setBackgroundColor(0x00000000);
-        consoleScrollView.addView(
-                consoleText,
-                new ScrollView.LayoutParams(
-                        ScrollView.LayoutParams.MATCH_PARENT,
-                        ScrollView.LayoutParams.WRAP_CONTENT));
-
+        consoleScrollView.setVerticalScrollBarEnabled(false);
+        consoleScrollView.addView(consoleText, new ScrollView.LayoutParams(-1, -2));
         LinearLayout.LayoutParams consoleScrollParams = matchWrap();
-        consoleScrollParams.topMargin = dp(10);
-        consoleScrollParams.height = dp(170);
-        consoleContainer.addView(
-                consoleScrollView,
-                consoleScrollParams);
-
-        resultText = textView(
-                "Ready.",
-                15,
-                0xFF333333,
-                Typeface.BOLD);
+        consoleScrollParams.topMargin = dp(8);
+        consoleScrollParams.height = dp(110);
+        consoleContainer.addView(consoleScrollView, consoleScrollParams);
+        resultText = textView("Ready when you are.", 13, INK, Typeface.BOLD);
         resultText.setPadding(0, dp(10), 0, 0);
-        consoleContainer.addView(
-                resultText,
-                matchWrap());
+        consoleContainer.addView(resultText, matchWrap());
 
-        LinearLayout controlRow = new LinearLayout(context);
-        controlRow.setOrientation(LinearLayout.HORIZONTAL);
-        controlRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        cancelButton = new Button(context);
-        cancelButton.setText("CANCEL");
-        cancelButton.setAllCaps(true);
+        LinearLayout controls = new LinearLayout(context);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        cancelButton = actionButton("Cancel", CANVAS, INK);
+        detailsButton = actionButton("Details", ACCENT_SOFT, ACCENT);
+        retryButton = actionButton("Retry", CANVAS, INK);
         cancelButton.setEnabled(false);
-
-        detailsButton = new Button(context);
-        detailsButton.setText("DETAILS");
-        detailsButton.setAllCaps(true);
-
-        retryButton = new Button(context);
-        retryButton.setText("RETRY");
-        retryButton.setAllCaps(true);
         retryButton.setEnabled(false);
-
-        controlRow.addView(
-                cancelButton,
-                weightedButtonParams());
-        controlRow.addView(
-                detailsButton,
-                weightedButtonParams());
-        controlRow.addView(
-                retryButton,
-                weightedButtonParams());
-
-        cancelButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onCancelExecution();
-            }
-        });
-
-        detailsButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onExecutionDetailsRequested();
-            }
-        });
-
-        retryButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onRetryRequested();
-            }
-        });
-
+        controls.addView(cancelButton, weightedButtonParams());
+        controls.addView(detailsButton, weightedButtonParams());
+        controls.addView(retryButton, weightedButtonParams());
+        LinearLayout.LayoutParams controlsParams = matchWrap();
+        controlsParams.topMargin = dp(8);
+        consoleContainer.addView(controls, controlsParams);
         confirmationRow = new LinearLayout(context);
         confirmationRow.setOrientation(LinearLayout.HORIZONTAL);
-        confirmationRow.setGravity(Gravity.CENTER_VERTICAL);
         confirmationRow.setVisibility(View.GONE);
+        Button confirm = actionButton("Confirm action", 0xFF167F70, 0xFFFFFFFF);
+        Button reject = actionButton("Don't run", 0xFFFFECEC, 0xFFB3261E);
+        confirmationRow.addView(confirm, weightedButtonParams());
+        confirmationRow.addView(reject, weightedButtonParams());
+        consoleContainer.addView(confirmationRow, matchWrap());
+        confirm.setOnClickListener(v -> { if (listener != null) listener.onConfirmationAccepted(); });
+        reject.setOnClickListener(v -> { if (listener != null) listener.onConfirmationRejected(); });
+        cancelButton.setOnClickListener(v -> { if (listener != null) listener.onCancelExecution(); });
+        detailsButton.setOnClickListener(v -> { if (listener != null) listener.onExecutionDetailsRequested(); });
+        retryButton.setOnClickListener(v -> { if (listener != null) listener.onRetryRequested(); });
+        content.addView(consoleContainer, matchWrap());
 
-        Button confirmButton = new Button(context);
-        confirmButton.setText("CONFIRM");
-        confirmButton.setAllCaps(true);
+        // Docked composer mirrors a modern chat layout, with explicit command preview/run.
+        LinearLayout composerDock = new LinearLayout(context);
+        composerDock.setOrientation(LinearLayout.VERTICAL);
+        composerDock.setPadding(dp(12), dp(10), dp(12), dp(8));
+        composerDock.setBackgroundColor(SURFACE);
+        View composerDivider = new View(context);
+        composerDivider.setBackgroundColor(BORDER);
+        composerDock.addView(composerDivider, new LinearLayout.LayoutParams(-1, dp(1)));
 
-        Button rejectButton = new Button(context);
-        rejectButton.setText("CANCEL");
-        rejectButton.setAllCaps(true);
+        LinearLayout composerCard = new LinearLayout(context);
+        composerCard.setOrientation(LinearLayout.VERTICAL);
+        composerCard.setPadding(dp(13), dp(9), dp(10), dp(9));
+        composerCard.setBackground(cardBackground(CANVAS, BORDER, dp(22)));
+        commandInput = new EditText(context);
+        commandInput.setHint("Message Omepikya");
+        commandInput.setContentDescription("Message Omepikya");
+        commandInput.setTextSize(15);
+        commandInput.setTextColor(INK);
+        commandInput.setHintTextColor(MUTED);
+        commandInput.setSingleLine(false);
+        commandInput.setMinHeight(dp(42));
+        commandInput.setMaxLines(4);
+        commandInput.setPadding(dp(4), dp(7), dp(4), dp(7));
+        commandInput.setBackgroundColor(0x00000000);
+        commandInput.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        composerCard.addView(commandInput, matchWrap());
 
-        confirmationRow.addView(
-                confirmButton,
-                weightedButtonParams());
-        confirmationRow.addView(
-                rejectButton,
-                weightedButtonParams());
+        LinearLayout actionRow = new LinearLayout(context);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setGravity(Gravity.CENTER_VERTICAL);
+        Button voiceButton = actionButton("Voice", SURFACE, INK);
+        Button previewButton = actionButton("Preview", SURFACE, ACCENT);
+        Button sendButton = actionButton("↑", ACCENT, 0xFFFFFFFF);
+        sendButton.setContentDescription("Send command");
+        LinearLayout.LayoutParams spacer = new LinearLayout.LayoutParams(0, dp(46), 1);
+        actionRow.addView(voiceButton, wrapWrap());
+        actionRow.addView(previewButton, wrapWrap());
+        actionRow.addView(new View(context), spacer);
+        actionRow.addView(sendButton, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        composerCard.addView(actionRow, matchWrap());
+        composerDock.addView(composerCard, matchWrap());
+        TextView safetyNote = textView("Omepikya may make mistakes. Review actions before confirming.", 10, MUTED, Typeface.NORMAL);
+        safetyNote.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams noteParams = matchWrap();
+        noteParams.topMargin = dp(5);
+        composerDock.addView(safetyNote, noteParams);
+        root.addView(composerDock, matchWrap());
 
-        confirmButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onConfirmationAccepted();
+        sendButton.setOnClickListener(v -> executeCommand());
+        commandInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEND) {
+                executeCommand();
+                return true;
             }
+            return false;
         });
-
-        rejectButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onConfirmationRejected();
-            }
-        });
-
-        LinearLayout.LayoutParams confirmationParams = matchWrap();
-        confirmationParams.topMargin = dp(6);
-        consoleContainer.addView(confirmationRow, confirmationParams);
-
-        consoleContainer.addView(
-                controlRow,
-                matchWrap());
-
-        root.addView(consoleContainer, matchWrap());
-
-        TextView activityLabel = textView(
-                "ACTIVITY",
-                12,
-                0xFF777777,
-                Typeface.BOLD);
-        LinearLayout.LayoutParams activityLabelParams = matchWrap();
-        activityLabelParams.topMargin = dp(16);
-        root.addView(activityLabel, activityLabelParams);
-
-        LinearLayout activityRow = new LinearLayout(context);
-        activityRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        Button historyButton = new Button(context);
-        historyButton.setText("HISTORY");
-        historyButton.setAllCaps(true);
-
-        Button automationButton = new Button(context);
-        automationButton.setText("AUTOMATIONS");
-        automationButton.setAllCaps(true);
-
-        activityRow.addView(historyButton, weightedButtonParams());
-        activityRow.addView(automationButton, weightedButtonParams());
-        root.addView(activityRow, matchWrap());
-
-        Button helpButton = new Button(context);
-        helpButton.setText("HELP & COMMANDS");
-        helpButton.setAllCaps(false);
-        root.addView(helpButton, matchWrap());
-
-        executeButton.setOnClickListener(v -> executeCommand());
-
-        planButton.setOnClickListener(v -> {
+        previewButton.setOnClickListener(v -> {
             String command = getCommand();
-            if (command.isEmpty()) {
-                setResult("Enter a command to preview its plan.");
-                return;
-            }
-            if (listener != null) {
-                listener.onPlanRequested(command);
-            }
+            if (command.isEmpty()) { setResult("Enter a message to preview its plan."); return; }
+            appendMessage(command, true);
+            if (listener != null) listener.onPlanRequested(command);
         });
+        voiceButton.setOnClickListener(v -> { if (listener != null) listener.onVoiceRequested(); });
+        menuButton.setOnClickListener(v -> showNavigationMenu());
+        updateSystemReadinessLabel();
+    }
 
-        voiceButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onVoiceRequested();
-            }
+    private void addSuggestion(LinearLayout parent, String title, String command) {
+        Button button = actionButton(title + "   ›", SURFACE, INK);
+        button.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        LinearLayout.LayoutParams params = matchWrap();
+        params.topMargin = dp(7);
+        parent.addView(button, params);
+        button.setOnClickListener(v -> {
+            setCommand(command);
+            executeCommand();
         });
+    }
 
-        historyButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onHistoryRequested();
-            }
-        });
+    private void appendMessage(String message, boolean fromUser) {
+        if (messageList == null || message == null || message.trim().isEmpty()) return;
+        LinearLayout bubble = new LinearLayout(context);
+        bubble.setOrientation(LinearLayout.VERTICAL);
+        bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
+        bubble.setBackground(roundBackground(fromUser ? 0xFFE8EDF8 : SURFACE, dp(17)));
+        TextView label = textView(fromUser ? "YOU" : "OMEPIKYA", 9, MUTED, Typeface.BOLD);
+        label.setLetterSpacing(0.08f);
+        TextView body = textView(message.trim(), 14, INK, Typeface.NORMAL);
+        body.setLineSpacing(dp(3), 1.05f);
+        LinearLayout.LayoutParams bodyParams = matchWrap();
+        bodyParams.topMargin = dp(4);
+        bubble.addView(label, matchWrap());
+        bubble.addView(body, bodyParams);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                fromUser ? (int)(context.getResources().getDisplayMetrics().widthPixels * 0.84f) : -1,
+                -2);
+        params.gravity = fromUser ? Gravity.END : Gravity.START;
+        params.topMargin = dp(7);
+        messageList.addView(bubble, params);
+        if (scrollView != null) scrollView.post(() -> scrollView.fullScroll(View.FOCUS_DOWN));
+    }
 
-        automationButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onAutomationsRequested();
-            }
-        });
+    private void showNavigationMenu() {
+        final String[] items = {"Focus mode", "Focus insights", "New chat", "Command history", "Automations", "Help & supported commands", "Chat with Tiny"};
+        new android.app.AlertDialog.Builder(context)
+                .setTitle("Omepikya")
+                .setItems(items, (dialog, which) -> {
+                    if (listener == null) return;
+                    if (which == 0) listener.onFocusRequested();
+                    else if (which == 1) listener.onInsightsRequested();
+                    else if (which == 2) {
+                        if (messageList != null) messageList.removeAllViews();
+                        setCommand("");
+                        setResult("Ready for a new command.");
+                    } else if (which == 3) listener.onHistoryRequested();
+                    else if (which == 4) listener.onAutomationsRequested();
+                    else if (which == 5) listener.onHelpRequested();
+                    else if (which == 6) listener.onTinyChatRequested();
+                }).show();
+    }
 
-        helpButton.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onHelpRequested();
-            }
-        });
+    private Button actionButton(String label, int background, int foreground) {
+        Button button = new Button(context);
+        button.setText(label);
+        styleButton(button, background, foreground, dp(14));
+        button.setMinHeight(dp(46));
+        button.setContentDescription(label);
+        return button;
     }
 
     private void buildProactiveSuggestionCard() {
 
         proactiveCard = new LinearLayout(context);
         proactiveCard.setOrientation(LinearLayout.VERTICAL);
-        proactiveCard.setPadding(dp(14), dp(10), dp(14), dp(10));
-        proactiveCard.setBackground(
-                roundBackground(0xFFF2F3F3, dp(10)));
+        proactiveCard.setPadding(dp(15), dp(14), dp(15), dp(14));
+        proactiveCard.setBackground(cardBackground(0xFFEAF0FF, 0xFFDCE5FF, dp(17)));
         proactiveCard.setVisibility(View.GONE);
 
-        TextView header = textView(
-                "OMEPIKYA SUGGESTION",
-                12,
-                0xFF777777,
-                Typeface.BOLD);
+        TextView header = textView("A THOUGHT FROM OMEPIKYA", 10, ACCENT, Typeface.BOLD);
+        header.setLetterSpacing(0.11f);
         proactiveCard.addView(header, matchWrap());
 
-        proactiveMessage = textView(
-                "",
-                15,
-                0xFF333333,
-                Typeface.BOLD);
+        proactiveMessage = textView("", 15, INK, Typeface.BOLD);
+        proactiveMessage.setLineSpacing(dp(2), 1.05f);
         LinearLayout.LayoutParams messageParams = matchWrap();
-        messageParams.topMargin = dp(4);
+        messageParams.topMargin = dp(5);
         proactiveCard.addView(proactiveMessage, messageParams);
 
-        proactiveMeta = textView(
-                "",
-                12,
-                0xFF777777,
-                Typeface.NORMAL);
+        proactiveMeta = textView("", 11, MUTED, Typeface.NORMAL);
         LinearLayout.LayoutParams metaParams = matchWrap();
-        metaParams.topMargin = dp(3);
+        metaParams.topMargin = dp(4);
         proactiveCard.addView(proactiveMeta, metaParams);
 
         LinearLayout buttons = new LinearLayout(context);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setGravity(Gravity.CENTER_VERTICAL);
 
         proactiveAcceptButton = new Button(context);
-        proactiveAcceptButton.setText("ACCEPT");
-        proactiveAcceptButton.setAllCaps(true);
+        proactiveAcceptButton.setText("Use suggestion");
+        styleButton(proactiveAcceptButton, ACCENT, 0xFFFFFFFF, dp(12));
 
         Button dismiss = new Button(context);
-        dismiss.setText("DISMISS");
-        dismiss.setAllCaps(true);
+        dismiss.setText("Dismiss");
+        styleButton(dismiss, 0xFFFFFFFF, INK, dp(12));
 
         Button settings = new Button(context);
-        settings.setText("SETTINGS");
-        settings.setAllCaps(true);
+        settings.setText("Settings");
+        styleButton(settings, 0xFFE0E8FF, ACCENT, dp(12));
 
         buttons.addView(proactiveAcceptButton, weightedButtonParams());
         buttons.addView(dismiss, weightedButtonParams());
         buttons.addView(settings, weightedButtonParams());
 
-        proactiveCard.addView(buttons, matchWrap());
+        LinearLayout.LayoutParams buttonsParams = matchWrap();
+        buttonsParams.topMargin = dp(10);
+        proactiveCard.addView(buttons, buttonsParams);
 
         proactiveAcceptButton.setOnClickListener(v -> {
             String command = (String) proactiveAcceptButton.getTag();
-            if (listener != null && command != null
-                    && !command.trim().isEmpty()) {
+            if (listener != null && command != null && !command.trim().isEmpty()) {
                 hideProactiveSuggestion();
                 listener.onProactiveSuggestionAccepted(command);
             }
@@ -580,19 +477,15 @@ public class CommandView {
 
         dismiss.setOnClickListener(v -> {
             hideProactiveSuggestion();
-            if (listener != null) {
-                listener.onProactiveSuggestionDismissed();
-            }
+            if (listener != null) listener.onProactiveSuggestionDismissed();
         });
 
         settings.setOnClickListener(v -> {
-            if (listener != null) {
-                listener.onProactiveSettingsRequested();
-            }
+            if (listener != null) listener.onProactiveSettingsRequested();
         });
 
         LinearLayout.LayoutParams cardParams = matchWrap();
-        cardParams.topMargin = dp(10);
+        cardParams.topMargin = dp(14);
         root.addView(proactiveCard, cardParams);
     }
 
@@ -639,18 +532,12 @@ public class CommandView {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(4), 0, dp(7));
 
-        TextView title = textView(
-                label,
-                12,
-                0xFF777777,
-                Typeface.BOLD);
+        TextView title = textView(label, 11, INK, Typeface.BOLD);
+        title.setLetterSpacing(0.11f);
 
-        TextView icon = textView(
-                arrow,
-                16,
-                0xFF555555,
-                Typeface.BOLD);
+        TextView icon = textView(arrow, 16, MUTED, Typeface.BOLD);
         icon.setGravity(Gravity.END);
 
         row.addView(title,
@@ -659,11 +546,6 @@ public class CommandView {
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         1));
         row.addView(icon, wrapWrap());
-
-        LinearLayout.LayoutParams params = matchWrap();
-        params.topMargin = dp(16);
-        params.bottomMargin = dp(5);
-        row.setPadding(0, dp(4), 0, dp(4));
         return row;
     }
 
@@ -686,20 +568,18 @@ public class CommandView {
 
         Button button = new Button(context);
         button.setText(label);
-        button.setAllCaps(false);
+        styleButton(button, SURFACE, INK, dp(14));
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.rightMargin = dp(6);
+                        dp(48));
+        params.rightMargin = dp(7);
         parent.addView(button, params);
 
         button.setOnClickListener(v -> {
             setCommand(command);
-            if (listener != null) {
-                listener.onExecuteCommand(command);
-            }
+            if (listener != null) listener.onExecuteCommand(command);
         });
     }
 
@@ -711,21 +591,15 @@ public class CommandView {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(12), dp(8), dp(12), dp(8));
-        row.setBackground(roundBackground(0xFFF7F7F7, dp(8)));
+        row.setPadding(dp(13), dp(12), dp(13), dp(12));
+        row.setBackground(cardBackground(SURFACE, BORDER, dp(13)));
 
-        TextView name = textView(
-                label,
-                14,
-                0xFF444444,
-                Typeface.NORMAL);
-
-        TextView value = textView(
-                status,
-                12,
-                0xFF16834B,
-                Typeface.BOLD);
+        TextView name = textView(label, 13, INK, Typeface.BOLD);
+        TextView value = textView(status, 10, 0xFF16745E, Typeface.BOLD);
+        value.setLetterSpacing(0.07f);
         value.setGravity(Gravity.END);
+        value.setPadding(dp(8), dp(5), dp(8), dp(5));
+        value.setBackground(roundBackground(0xFFE8F6F1, dp(12)));
 
         row.addView(name,
                 new LinearLayout.LayoutParams(
@@ -735,8 +609,9 @@ public class CommandView {
         row.addView(value, wrapWrap());
 
         LinearLayout.LayoutParams params = matchWrap();
-        params.bottomMargin = dp(5);
+        params.bottomMargin = dp(7);
         parent.addView(row, params);
+        value.setContentDescription(label + " status: " + status);
         return value;
     }
 
@@ -752,6 +627,34 @@ public class CommandView {
         view.setTextColor(color);
         view.setTypeface(Typeface.DEFAULT, style);
         return view;
+    }
+
+    private void styleButton(
+            Button button,
+            int background,
+            int textColor,
+            int radius) {
+
+        button.setAllCaps(false);
+        button.setTextColor(textColor);
+        button.setTextSize(12);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(8), dp(7), dp(8), dp(7));
+        button.setBackground(roundBackground(background, radius));
+        button.setElevation(0);
+    }
+
+    private GradientDrawable cardBackground(
+            int color,
+            int strokeColor,
+            int radius) {
+
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(radius);
+        drawable.setStroke(dp(1), strokeColor);
+        return drawable;
     }
 
     private GradientDrawable roundBackground(
@@ -772,6 +675,7 @@ public class CommandView {
             return;
         }
 
+        appendMessage(command, true);
         if (listener != null) {
             listener.onExecuteCommand(command);
         }
@@ -811,6 +715,7 @@ public class CommandView {
             result = "Ready.";
         }
         resultText.setText(result);
+        appendMessage(result, false);
     }
 
     public void setExecutionActive(boolean active) {
@@ -894,8 +799,8 @@ public class CommandView {
             segment.setBackground(
                     roundBackground(
                             on
-                                    ? 0xFF16834B
-                                    : 0xFFD5D8DC,
+                                    ? 0xFF167F70
+                                    : 0xFF35445F,
                             dp(3)));
         }
     }
@@ -936,7 +841,7 @@ public class CommandView {
                 cancelled
                         ? 0xFF9A6700
                         : (success
-                        ? 0xFF16834B
+                        ? 0xFF167F70
                         : 0xFFB3261E));
     }
 
@@ -980,7 +885,7 @@ public class CommandView {
                         + safe(event.getMessage()));
 
         if ("SUCCESS".equals(state)) {
-            executionStateText.setTextColor(0xFF16834B);
+            executionStateText.setTextColor(0xFF167F70);
         } else if ("FAILED".equals(state)
                 || "CANCELLED".equals(state)
                 || "TIMEOUT".equals(state)) {
@@ -988,7 +893,7 @@ public class CommandView {
         } else if ("RECOVERING".equals(state)) {
             executionStateText.setTextColor(0xFF9A6700);
         } else {
-            executionStateText.setTextColor(0xFF3F51B5);
+            executionStateText.setTextColor(0xFF5268E8);
         }
     }
 
@@ -1075,6 +980,7 @@ public class CommandView {
 
     public void setVoiceStatus(boolean ready) {
         setStatus(voiceStatus, ready ? "READY" : "UNAVAILABLE", ready);
+        updateSystemReadinessLabel();
     }
 
     /**
@@ -1087,42 +993,66 @@ public class CommandView {
             boolean usingOnDevice) {
         if (!ready) {
             setStatus(voiceStatus, "UNAVAILABLE", false);
-            return;
-        }
-        if (usingOnDevice) {
+        } else if (usingOnDevice) {
             setStatus(voiceStatus, "ON-DEVICE", true);
-        } else if (onDeviceAvailable) {
-            setStatus(voiceStatus, "OFFLINE NOT GUARANTEED", false);
         } else {
             setStatus(voiceStatus, "OFFLINE NOT GUARANTEED", false);
         }
+        updateSystemReadinessLabel();
     }
 
     public void setAutomationStatus(boolean ready) {
         setStatus(automationStatus, ready ? "READY" : "UNAVAILABLE", ready);
+        updateSystemReadinessLabel();
     }
 
     public void setSystemBridgeStatus(boolean ready) {
+        bridgeReady = ready;
         setStatus(bridgeStatus, ready ? "READY" : "UNAVAILABLE", ready);
+        updateSystemReadinessLabel();
     }
 
     public void setRouterStatus(boolean ready) {
+        routerReady = ready;
         setStatus(routerStatus, ready ? "READY" : "UNAVAILABLE", ready);
+        updateSystemReadinessLabel();
     }
 
     public void setBrainStatus(boolean ready) {
+        brainReady = ready;
         setStatus(brainStatus, ready ? "ONLINE" : "OFFLINE", ready);
+        updateSystemReadinessLabel();
+    }
+
+    private void updateSystemReadinessLabel() {
+        if (systemReadinessText == null) return;
+        boolean coreReady = brainReady && routerReady && bridgeReady;
+        systemReadinessText.setText(coreReady ? "●  CORE ONLINE" : "●  CHECK SYSTEMS");
+        systemReadinessText.setTextColor(coreReady ? 0xFF16745E : 0xFF9A6700);
+        systemReadinessText.setBackground(roundBackground(
+                coreReady ? 0xFFE8F6F1 : 0xFFFFF3D8,
+                dp(20)));
+        systemReadinessText.setContentDescription(
+                coreReady
+                        ? "Core command systems are online"
+                        : "One or more core command systems need attention");
     }
 
     private void setStatus(TextView view, String text, boolean good) {
         if (view != null) {
             view.setText(text);
-            view.setTextColor(good ? 0xFF16834B : 0xFFB3261E);
+            boolean warning = "OFFLINE NOT GUARANTEED".equals(text);
+            int foreground = good ? 0xFF16745E : (warning ? 0xFF9A6700 : 0xFFB3261E);
+            int background = good ? 0xFFE8F6F1 : (warning ? 0xFFFFF3D8 : 0xFFFFECEC);
+            view.setTextColor(foreground);
+            view.setBackground(roundBackground(background, dp(12)));
+            view.setPadding(dp(8), dp(5), dp(8), dp(5));
+            view.setContentDescription(text + (good ? "" : (warning ? ", network fallback" : ", unavailable")));
         }
     }
 
     public View getView() {
-        return scrollView;
+        return root;
     }
 
     private LinearLayout.LayoutParams matchWrap() {

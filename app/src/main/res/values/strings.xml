@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">OMEPIKYA</string>
+    <string name="focus_accessibility_description">Detects the foreground app package to pause apps you selected during a Focus session. Does not inspect screen content.</string>
 </resources>

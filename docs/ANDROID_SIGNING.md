@@ -1,26 +1,28 @@
-# Android debug signing setup
+# Android app signing
 
-The repository is public. A previous debug keystore was committed to source control, so treat that key as compromised. Removing the file from the branch does not remove it from Git history.
+## Signing status
 
-## What CI does now
+The previously installed APK was signed with a different certificate from the recent CI APKs. A keystore is not present in the current repository tree or the reachable commit snapshots inspected during the signing investigation. The older signing notes describe a key as exposed in source control, so do not reuse it as a permanent release key.
 
-- The debug build uses a repeatable key only when all four GitHub Actions secrets are configured.
-- Without those secrets, Gradle uses its standard debug signing key.
-- Release builds are not configured for production signing. Do not distribute the release artifact as a stable, updateable personal install.
+A new private JKS release keystore has been prepared outside the repository. Never commit it, its Base64 representation, or its passwords.
 
-## Configure secrets from a phone
+## Configure GitHub Actions
 
-In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository secret** and add these four secrets:
+In **Settings → Secrets and variables → Actions**, add these repository secrets:
 
-- `OMEPIKYA_DEBUG_KEYSTORE_B64`: Base64 text for a newly generated debug keystore.
-- `OMEPIKYA_DEBUG_STORE_PASSWORD`: that keystore's store password.
-- `OMEPIKYA_DEBUG_KEY_ALIAS`: alias for the key.
-- `OMEPIKYA_DEBUG_KEY_PASSWORD`: password for that key.
+- `ANDROID_KEYSTORE_BASE64`: the complete one-line Base64 value of the new `omepikya-release.jks`.
+- `ANDROID_KEYSTORE_PASSWORD`: the JKS store password.
+- `ANDROID_KEY_ALIAS`: `omepikya-release`.
+- `ANDROID_KEY_PASSWORD`: the private-key password.
 
-Generate a fresh keystore in a trusted environment; do not reuse the exposed key and do not paste any key or password into chat or source files. Keep an encrypted backup of the new keystore outside GitHub. Android's `keytool` and a Base64 encoder are needed to create the secret value.
+The Android workflow validates the keystore and signs the **release** APK only when these four values are provided. Without them, CI deliberately uploads an unsigned release APK. Debug builds use Android's temporary CI debug key and are not the update channel for the installed app.
 
-If an APK signed with the exposed key is already installed, the first install signed with the new key cannot update it in place. Back up any app data you need, then uninstall the old app and install the new APK. Standard debug signing may also vary between build environments, so configure the secrets before relying on in-place CI updates.
+## First installation with the new key
 
-## Validation
+Android does not allow a package to update in place when its signing certificate changes. The first installation signed with the new permanent key therefore requires removing the existing differently signed app once. Export or back up app data where possible before doing this; Android backup restoration is not guaranteed.
 
-After configuring the secrets, run the Android CI workflow and install the uploaded **debug** APK artifact. Keep production release signing separate and private.
+After that one-time replacement, every future release signed with this same JKS can update the installed app normally.
+
+## Backups and security
+
+Keep at least two secure backups of the JKS and its passwords outside GitHub source control. Restrict access to the Actions secrets. Losing the key will prevent future in-place updates.

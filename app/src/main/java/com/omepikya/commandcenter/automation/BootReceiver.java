@@ -4,6 +4,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+import com.omepikya.commandcenter.FocusSessionAlarms;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,10 +42,19 @@ public class BootReceiver extends BroadcastReceiver {
                 AutomationCore core = new AutomationCore(appContext);
                 core.restoreAlarms();
             } catch (Exception ignored) {
-                // Boot restoration must never prevent Android from completing boot.
-            } finally {
-                pendingResult.finish();
+                // Focus-session restoration is intentionally independent below.
             }
+
+            if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+                try {
+                    // Normal boot runs after the user's credential-protected storage is available.
+                    FocusSessionAlarms.restoreActiveSession(appContext);
+                } catch (Exception ignored) {
+                    // A damaged or stale focus record must not interrupt device boot.
+                }
+            }
+
+            pendingResult.finish();
         });
     }
 }

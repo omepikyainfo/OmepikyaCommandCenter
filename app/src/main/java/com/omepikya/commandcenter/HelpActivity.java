@@ -26,15 +26,12 @@ public class HelpActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        /*
-         * ---------------------------------------------------------
-         * ACTION BAR
-         * ---------------------------------------------------------
-         */
-
+        getWindow().setStatusBarColor(Color.rgb(244, 246, 251));
+        getWindow().setNavigationBarColor(Color.rgb(244, 246, 251));
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setTitle("Omepikya Help");
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().hide();
         }
 
         /*
@@ -44,7 +41,7 @@ public class HelpActivity extends AppCompatActivity {
          */
 
         final int green =
-                Color.rgb(0, 137, 123);
+                Color.rgb(82, 104, 232);
 
         final int darkText =
                 Color.rgb(35, 40, 45);
@@ -56,16 +53,13 @@ public class HelpActivity extends AppCompatActivity {
                 Color.WHITE;
 
         final int lightGreen =
-                Color.rgb(235, 248, 245);
+                Color.rgb(234, 240, 255);
 
-        final int lightBlue =
-                Color.rgb(238, 246, 255);
-
-        final int lightYellow =
-                Color.rgb(255, 249, 235);
-
-        final int lightRed =
-                Color.rgb(255, 241, 243);
+        // Content sections use the same neutral surface; accent lives in
+        // the icon chips and labels rather than unrelated colored panels.
+        final int lightBlue = Color.WHITE;
+        final int lightYellow = Color.WHITE;
+        final int lightRed = Color.WHITE;
 
         /*
          * ---------------------------------------------------------
@@ -79,7 +73,7 @@ public class HelpActivity extends AppCompatActivity {
         scrollView.setFillViewport(true);
 
         scrollView.setBackgroundColor(
-                Color.rgb(250, 250, 250)
+                Color.rgb(244, 246, 251)
         );
 
         LinearLayout root =
@@ -98,20 +92,46 @@ public class HelpActivity extends AppCompatActivity {
 
         /*
          * ---------------------------------------------------------
+         * BRAND HEADER
+         * ---------------------------------------------------------
+         */
+
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(0, dp(2), 0, dp(16));
+
+        TextView back = textView("‹", 32, darkText, Typeface.NORMAL);
+        back.setGravity(Gravity.CENTER);
+        back.setContentDescription("Back");
+        topBar.addView(back, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        back.setOnClickListener(v -> finish());
+
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setPadding(dp(8), 0, 0, 0);
+        TextView brandName = textView("OMEPIKYA", 12, darkText, Typeface.BOLD);
+        brandName.setLetterSpacing(0.16f);
+        brand.addView(brandName);
+        brand.addView(textView("HELP & COMMANDS", 9, secondaryText, Typeface.BOLD));
+        topBar.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        root.addView(topBar, matchWrap());
+
+        /*
+         * ---------------------------------------------------------
          * HEADER
          * ---------------------------------------------------------
          */
 
         TextView title =
                 textView(
-                        "Omepikya Command Center",
-                        28,
+                        "Make more of Omepikya.",
+                        27,
                         darkText,
                         Typeface.BOLD
                 );
 
         title.setGravity(
-                Gravity.CENTER
+                Gravity.START
         );
 
         root.addView(
@@ -121,14 +141,14 @@ public class HelpActivity extends AppCompatActivity {
 
         TextView subtitle =
                 textView(
-                        "Your smart assistant for Android",
+                        "A quick guide to commands, voice, focus and automations.",
                         16,
                         secondaryText,
                         Typeface.NORMAL
                 );
 
         subtitle.setGravity(
-                Gravity.CENTER
+                Gravity.START
         );
 
         LinearLayout.LayoutParams subtitleParams =
@@ -171,7 +191,7 @@ public class HelpActivity extends AppCompatActivity {
                 );
 
         dividerParams.gravity =
-                Gravity.CENTER;
+                Gravity.START;
 
         dividerParams.topMargin =
                 dp(12);
@@ -1449,9 +1469,9 @@ public class HelpActivity extends AppCompatActivity {
         background.setStroke(
                 dp(1),
                 Color.rgb(
-                        225,
-                        230,
-                        230
+                        226,
+                        232,
+                        242
                 )
         );
 
@@ -1494,9 +1514,9 @@ public class HelpActivity extends AppCompatActivity {
         background.setStroke(
                 dp(1),
                 Color.rgb(
-                        228,
-                        230,
-                        232
+                        226,
+                        232,
+                        242
                 )
         );
 
@@ -1535,7 +1555,7 @@ public class HelpActivity extends AppCompatActivity {
                 new GradientDrawable();
 
         iconBackground.setColor(
-                Color.WHITE
+                Color.rgb(234, 240, 255)
         );
 
         iconBackground.setCornerRadius(
@@ -1666,9 +1686,9 @@ public class HelpActivity extends AppCompatActivity {
         background.setStroke(
                 dp(1),
                 Color.rgb(
+                        226,
                         232,
-                        234,
-                        236
+                        242
                 )
         );
 
@@ -1771,9 +1791,9 @@ public class HelpActivity extends AppCompatActivity {
         background.setStroke(
                 dp(1),
                 Color.rgb(
-                        238,
+                        226,
                         232,
-                        218
+                        242
                 )
         );
 
