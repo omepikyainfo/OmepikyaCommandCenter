@@ -134,7 +134,7 @@ public class HelpActivity extends AppCompatActivity {
                 );
 
         title.setGravity(
-                Gravity.CENTER
+                Gravity.START
         );
 
         root.addView(
@@ -151,7 +151,7 @@ public class HelpActivity extends AppCompatActivity {
                 );
 
         subtitle.setGravity(
-                Gravity.CENTER
+                Gravity.START
         );
 
         LinearLayout.LayoutParams subtitleParams =
@@ -194,7 +194,7 @@ public class HelpActivity extends AppCompatActivity {
                 );
 
         dividerParams.gravity =
-                Gravity.CENTER;
+                Gravity.START;
 
         dividerParams.topMargin =
                 dp(12);
